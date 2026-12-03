@@ -35,6 +35,7 @@ import { isUntouchedDraft, rankingOf, useTierStore } from '../../store/useTierSt
 import { Clickable } from '../../components/Clickable';
 import { own } from '../../lib/own';
 import { track } from '../../lib/analytics';
+import { funnelStep } from '../../lib/funnel';
 import { MAX_TITLE } from '../../lib/listTitle';
 import { useT } from '../../lib/i18n/useT';
 import { useLocalizedList } from '../../lib/i18n/useContent';
@@ -120,6 +121,8 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
   const currentRanks = ranked ? rankingOf(list, ranked.cardIds) : null;
   const upToDate = Boolean(currentRanks && ranked?.validatedRanks?.join() === currentRanks.join());
 
+  // No ranking ever validated: the first list (opened by the welcome) says what to do.
+  const neverValidated = useTierStore((s) => Object.values(s.lists).every((l) => !l.popular?.validatedAt && !l.daily?.validatedAt));
   // Nothing ever ranked, in any list: the tray shows how to place a card.
   const firstGame = useTierStore((s) => Object.values(s.lists).every((l) => Object.values(l.placement).every((ids) => ids.length === 0)));
 
@@ -232,6 +235,7 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
     if (!ok) return;
     if (useTierStore.getState().settings.haptics) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     track('list_validated', { kind: daily ? 'daily' : 'public', first: first ? 1 : 0 });
+    funnelStep('validated');
     // Count this player's first completed ranking right away (stats refresh later).
     if (list.popular && first) useCatalog.getState().bumpStat(list.popular.key, 'completions', 1);
     syncDailyVotes();
@@ -352,6 +356,12 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
         <IconButton icon="ellipsis-horizontal-circle-outline" label={t('editor.options')} onPress={() => setMenuOpen(true)} />
       </View>
       <TierStrip style={styles.strip} />
+      {neverValidated && (list.popular || daily) && !editable ? (
+        <View style={styles.coach}>
+          <Ionicons name="sparkles" size={18} color={colors.primary} />
+          <Text style={styles.coachText}>{t('editor.firstCoach')}</Text>
+        </View>
+      ) : null}
 
       <View ref={viewportRef} collapsable={false} style={{ flex: 1 }} onLayout={(e) => onScrollLayout(e.nativeEvent.layout.height)}>
         <AnimatedScrollView
@@ -529,6 +539,19 @@ const styles = StyleSheet.create({
   watermark: { color: colors.border, fontSize: 11, fontWeight: '700', textAlign: 'right', padding: 6 },
   below: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   strip: { marginHorizontal: spacing.md, marginBottom: spacing.sm },
+  coach: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  coachText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600', lineHeight: 19 },
   wand: { position: 'absolute', right: spacing.lg, bottom: spacing.md, flexDirection: 'row', gap: spacing.md },
   dailyBar: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.tray },
   dailyText: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },

@@ -14,6 +14,7 @@ import { claimChallenges } from '../lib/challenge';
 import { restoreIdentity } from '../lib/identity';
 import { coverUrls, preloadCovers } from '../lib/preload';
 import { restoreProgress } from '../lib/progress';
+import { watchFirstLaunch } from '../lib/funnel';
 import { upgradeCardIcons } from '../lib/stickerIcons';
 import { onPushReceived, openPush, syncPushToken } from '../lib/push';
 import { syncDailyReminder } from '../lib/reminders';
@@ -64,6 +65,8 @@ export default function RootLayout() {
     useTierStore.getState().dropDrafts();
     upgradeCardIcons();
     SplashScreen.hideAsync().catch(() => {});
+    // A new install: where its first launch goes (counted on the server, no personal data).
+    watchFirstLaunch();
     // Sounds loaded now, so the first tap isn't silent.
     preloadSounds();
     // The daily reminder back on the time the daily tier list comes out (12:30 in Paris).

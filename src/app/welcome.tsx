@@ -1,15 +1,19 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ComponentType } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RANKING_DURATION, RankingScene, sceneHeight } from '../components/onboarding/RankingScene';
 import { CREATE_SHARE_CAPTIONS, CREATE_SHARE_DURATION, CreateShareScene, HELLO_DURATION, HelloScene } from '../components/onboarding/StoryScenes';
-import { ProfileForm } from '../components/ProfileForm';
 import { Button } from '../components/ui';
 import { colors, spacing } from '../constants/theme';
-import { useT } from '../lib/i18n/useT';
+import type { Template } from '../constants/presets';
+import { openPopular } from '../lib/create';
+import { funnelStep } from '../lib/funnel';
+import { useRegion, useT } from '../lib/i18n/useT';
+import { pickStarter } from '../lib/starter';
+import { useFeaturedTemplates } from '../store/useCatalog';
 import { useTierStore } from '../store/useTierStore';
 
 type Scene = ComponentType<{ width: number; height: number; active: boolean; once?: boolean }>;
@@ -47,8 +51,72 @@ function Segment({ state, duration }: { state: 'done' | 'playing' | 'next'; dura
   );
 }
 
-/** Shown on the first launch, over the blurred home screen: the story of the app, then the player profile. */
+/**
+ * First launch: a hello, then straight into a popular list to rank, the one with the most
+ * votes so the results compare at once. From the settings: the story of the app.
+ */
 export default function Welcome() {
+  // Read once: the first launch marks the player onboarded just before leaving for the list.
+  const [firstLaunch] = useState(() => !useTierStore.getState().settings.onboarded);
+  return firstLaunch ? <FirstLaunch /> : <Story />;
+}
+
+function FirstLaunch() {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const { t } = useT();
+  const region = useRegion();
+  // The catalogue loads at the same time: the latest list of popular lists is read when picking.
+  const popular = useFeaturedTemplates();
+  const featured = useRef<Template[]>(popular);
+  useEffect(() => {
+    featured.current = popular;
+  }, [popular]);
+  const starter = useRef<Promise<Template | undefined> | null>(null);
+  const [going, setGoing] = useState(false);
+
+  useEffect(() => {
+    funnelStep('welcome');
+    // Asked while the hello plays, once the catalogue had a moment to arrive.
+    const timer = setTimeout(() => (starter.current = pickStarter(featured.current, region)), 1500);
+    return () => clearTimeout(timer);
+  }, [region]);
+
+  const play = async () => {
+    if (going) return;
+    setGoing(true);
+    const list = await (starter.current ?? pickStarter(featured.current, region));
+    useTierStore.getState().updateSettings({ onboarded: true });
+    if (list) openPopular(list, true);
+    else if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+  const sceneW = Math.min(width - spacing.xl * 2, 380);
+  const sceneH = Math.min(sceneHeight(sceneW), height - insets.top - insets.bottom - 320);
+  return (
+    <View style={styles.root}>
+      <View style={[StyleSheet.absoluteFill, styles.veil]} />
+      <View style={{ flex: 1, paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }}>
+        <View style={styles.slide}>
+          <HelloScene width={sceneW} height={sceneH} active once />
+          <Animated.Text entering={FadeInDown.duration(350)} style={styles.caption}>
+            {t('app.welcome.hello')}
+          </Animated.Text>
+          <Animated.Text entering={FadeInDown.delay(400).duration(350)} style={styles.sub}>
+            {t('app.welcome.firstList')}
+          </Animated.Text>
+        </View>
+        <View style={styles.footer}>
+          <Button label={t('app.welcome.play')} icon="play" onPress={play} disabled={going} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** The story of the app, chapter by chapter (replayed from the settings). */
+function Story() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { t } = useT();
@@ -56,9 +124,6 @@ export default function Welcome() {
   // The caption shown, for the chapter it belongs to (a new chapter starts at its first).
   const [shown, setShown] = useState({ chapter: 0, caption: 0 });
   const last = chapter === CHAPTERS.length - 1;
-  // After the story: the player profile, unless it already exists.
-  const [profileStep, setProfileStep] = useState(false);
-  const hasProfile = useTierStore((s) => Boolean(s.profile));
 
   // Largest scene that leaves room for the caption and the buttons.
   const room = height - insets.top - insets.bottom - 300;
@@ -80,32 +145,10 @@ export default function Welcome() {
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
-  const toProfile = () => (hasProfile ? finish() : setProfileStep(true));
 
   return (
     <View style={styles.root}>
       <View style={[StyleSheet.absoluteFill, styles.veil]} />
-      {profileStep ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[
-              styles.profile,
-              {
-                paddingTop: insets.top + spacing.lg,
-                paddingBottom: insets.bottom + spacing.lg,
-              },
-            ]}
-          >
-            <View style={styles.skipRow}>
-              <Button variant="ghost" label={t('app.later')} onPress={finish} />
-            </View>
-            <Text style={styles.caption}>{t('app.welcome.profile')}</Text>
-            <Text style={styles.sub}>{t('app.welcome.profileSub')}</Text>
-            <ProfileForm onSaved={finish} submitLabel={t('app.letsGo')} />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      ) : (
         <View style={{ flex: 1, paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.lg }}>
           <View style={styles.segments}>
             {CHAPTERS.map((c, i) => (
@@ -113,7 +156,7 @@ export default function Welcome() {
             ))}
           </View>
           <View style={styles.skipRow}>
-            {last ? null : <Button variant="ghost" label={t('app.welcome.skip')} onPress={toProfile} />}
+            {last ? null : <Button variant="ghost" label={t('app.welcome.skip')} onPress={finish} />}
           </View>
           <View style={styles.slide}>
             <Animated.View key={chapter} entering={FadeIn.duration(400)}>
@@ -127,11 +170,10 @@ export default function Welcome() {
             <Button
               label={last ? t('app.letsGo') : t('app.welcome.next')}
               icon={last ? 'checkmark' : 'arrow-forward'}
-              onPress={() => (last ? toProfile() : setChapter(chapter + 1))}
+              onPress={() => (last ? finish() : setChapter(chapter + 1))}
             />
           </View>
         </View>
-      )}
     </View>
   );
 }
@@ -161,13 +203,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.4)',
     textShadowRadius: 12,
-  },
-  profile: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
   },
   sub: {
     color: colors.textMuted,

@@ -46,8 +46,11 @@ export function openDaily(daily: DailyList, replace = false): void {
   go({ pathname: '/editor/[id]', params: { id } });
 }
 
-/** Opens the player's copy of a popular tier list, creating it the first time. */
-export function openPopular(shown: Template): void {
+/**
+ * Opens the player's copy of a popular tier list, creating it the first time.
+ * `replace`: in place of the screen shown (the welcome).
+ */
+export function openPopular(shown: Template, replace = false): void {
   // Opened from a translated gallery: the copy, its vote and its app icons go by the French list.
   const template = sourceOf(shown);
   const store = useTierStore.getState();
@@ -63,7 +66,7 @@ export function openPopular(shown: Template): void {
     existing?.id ?? (template.day && template.day === today?.day ? store.createDailyList(today, icons) : store.createPopularList(template, icons));
   // Cards added to the list since the copy was made arrive to rank.
   if (existing?.popular) store.syncPopular(existing.id, template, icons);
-  router.push({ pathname: '/editor/[id]', params: { id } });
+  (replace ? router.replace : router.push)({ pathname: '/editor/[id]', params: { id } });
   // Counts in the trends (latest view per device).
   recordTemplateView(template.key, store.deviceId).catch(() => {});
   if (!existing && template.appStoreIds) attachAppIcons(id, template).catch(() => {});

@@ -529,3 +529,8 @@ export function setPushToken(secret: string, token: string | null): Promise<void
 export function fetchFriendsVotes(secret: string, key: string): Promise<(PublicProfile & { ranks: number[] })[]> {
   return rpc('get_friends_votes', { secret, key });
 }
+
+/** One step of a new install's first launch (supabase/migrations/*_install_funnel.sql). */
+export function sendFunnelStep(deviceId: string, step: string, appVersion?: string): Promise<void> {
+  return rpc<void>('funnel_step', { device_id: deviceId, step, app_version: appVersion ?? null });
+}

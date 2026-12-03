@@ -197,6 +197,8 @@ export const app: Strings = {
     'app.welcome.skip': 'Passer',
     'app.welcome.next': 'Suivant',
     'app.welcome.fallback': 'Bienvenue sur\nTiercraft !',
+    'app.welcome.firstList': 'Ta première tier list t’attend : classe-la, puis compare-toi aux autres joueurs.',
+    'app.welcome.play': 'Jouer',
 
     'app.history.empty': 'Valide la tier list du jour pour la retrouver ici, avec le classement moyen des joueurs.',
     'app.history.top': 'Ton S : {cards}',
@@ -429,6 +431,8 @@ export const app: Strings = {
     'app.welcome.skip': 'Skip',
     'app.welcome.next': 'Next',
     'app.welcome.fallback': 'Welcome to\nTiercraft!',
+    'app.welcome.firstList': 'Your first tier list is waiting: rank it, then see how you compare with other players.',
+    'app.welcome.play': 'Play',
 
     'app.history.empty': 'Submit the daily tier list to find it here, with the players’ average ranking.',
     'app.history.top': 'Your S: {cards}',
@@ -661,6 +665,8 @@ export const app: Strings = {
     'app.welcome.skip': 'Saltar',
     'app.welcome.next': 'Siguiente',
     'app.welcome.fallback': '¡Bienvenido a\nTiercraft!',
+    'app.welcome.firstList': 'Tu primera tier list te espera: clasifícala y compárate con los demás jugadores.',
+    'app.welcome.play': 'Jugar',
 
     'app.history.empty': 'Envía la tier list del día para encontrarla aquí, con la clasificación media de los jugadores.',
     'app.history.top': 'Tu S: {cards}',
@@ -893,6 +899,8 @@ export const app: Strings = {
     'app.welcome.skip': 'Παράλειψη',
     'app.welcome.next': 'Επόμενο',
     'app.welcome.fallback': 'Καλώς ήρθατε\nστο Tiercraft!',
+    'app.welcome.firstList': 'Η πρώτη σας tier list σας περιμένει: κατατάξτε τη και συγκριθείτε με τους άλλους παίκτες.',
+    'app.welcome.play': 'Παίξτε',
 
     'app.history.empty': 'Υποβάλετε την tier list της ημέρας για να τη βρίσκετε εδώ, μαζί με τη μέση κατάταξη των παικτών.',
     'app.history.top': 'Το S σας: {cards}',
