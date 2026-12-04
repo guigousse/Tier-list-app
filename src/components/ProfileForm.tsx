@@ -43,15 +43,17 @@ export function ProfileForm({ onSaved, submitLabel }: Props) {
   const [badges, setBadges] = useState(() => useTierStore.getState().shownBadges.filter((id) => badgeById(id)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // An avatar drawn before choosing a pseudo: the pseudo is asked for, or the look is lost.
+  const [needPseudo, setNeedPseudo] = useState(false);
   const valid = pseudo.trim().length >= 2;
 
-  const submit = async () => {
+  const submit = async (look = avatar) => {
     setBusy(true);
     setError(null);
     // Badges stay on this phone first: they are saved even offline.
     if (profile) showBadges(badges);
     try {
-      await saveProfile(pseudo, avatar);
+      await saveProfile(pseudo, look);
       onSaved();
     } catch (e) {
       setError(socialError(e));
@@ -86,6 +88,9 @@ export function ProfileForm({ onSaved, submitLabel }: Props) {
         {profile ? null : <Text style={styles.hint}>{t('social.tagHint')}</Text>}
       </View>
       <Field
+        // Mounted again when the pseudo is asked for, to take the focus.
+        key={needPseudo ? 'asked' : 'idle'}
+        autoFocus={needPseudo}
         label={t('social.pseudo')}
         value={pseudo}
         onChangeText={setPseudo}
@@ -100,12 +105,13 @@ export function ProfileForm({ onSaved, submitLabel }: Props) {
       ) : (
         <Button variant="secondary" icon="color-palette-outline" label={t('social.customizeAvatar')} onPress={edit} />
       )}
+      {needPseudo && !valid ? <Text style={styles.error}>{t('social.pseudoToSave')}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button
         label={busy ? t('social.saving') : (submitLabel ?? (profile ? t('social.save') : t('social.createProfile')))}
         icon="checkmark"
         disabled={!valid || busy}
-        onPress={submit}
+        onPress={() => submit()}
       />
       <AvatarEditor
         key={session}
@@ -113,8 +119,13 @@ export function ProfileForm({ onSaved, submitLabel }: Props) {
         initial={config}
         onClose={() => setEditing(false)}
         onDone={(c) => {
-          setAvatar(encodeAvatar(c));
+          const look = encodeAvatar(c);
+          setAvatar(look);
           setEditing(false);
+          // A new profile is created as soon as its avatar is done, if it has its pseudo.
+          if (profile) return;
+          if (valid) submit(look);
+          else setNeedPseudo(true);
         }}
       />
     </View>

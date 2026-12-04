@@ -109,6 +109,9 @@ export function DragProvider({ children, cardSize, showLabels, haptics, locked =
   const viewport = useSharedValue({ top: 0, bottom: 0 });
   const viewportHeight = useSharedValue(0);
   const contentHeight = useSharedValue(0);
+  // Scrolling down waits for the finger to have been well inside the list: a card dragged
+  // up from the tray crosses the bottom edge on its way and must not scroll the list.
+  const downArmed = useSharedValue(false);
 
   const registerZone = useCallback((id: Zone, ref: RefObject<View | null>, scrolls: boolean) => {
     zones.current.set(id, { ref, scrolls });
@@ -157,10 +160,11 @@ export function DragProvider({ children, cardSize, showLabels, haptics, locked =
     if (!active.value) return;
     const { top, bottom } = viewport.value;
     const y = dragY.value;
+    if (y < bottom - EDGE) downArmed.value = true;
     let speed = 0;
     if (y < top + EDGE && y > top - EDGE) speed = -MAX_SPEED * Math.min(1, (top + EDGE - y) / EDGE);
     // Only inside the viewport: the tray sits right below it.
-    else if (y > bottom - EDGE && y <= bottom) speed = MAX_SPEED * Math.min(1, (y - (bottom - EDGE)) / EDGE);
+    else if (downArmed.value && y > bottom - EDGE && y <= bottom) speed = MAX_SPEED * Math.min(1, (y - (bottom - EDGE)) / EDGE);
     if (speed === 0) return;
     const max = Math.max(0, contentHeight.value - viewportHeight.value);
     const next = Math.max(0, Math.min(max, scrollOffset.value + speed));
@@ -186,11 +190,12 @@ export function DragProvider({ children, cardSize, showLabels, haptics, locked =
     (card: Card) => {
       setDragging(card);
       draggedId.set(card.id);
+      downArmed.set(false);
       autoScroll.setActive(true);
       if (haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       measureAll();
     },
-    [autoScroll, draggedId, haptics, measureAll],
+    [autoScroll, downArmed, draggedId, haptics, measureAll],
   );
 
   const drop = useCallback(

@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 
 import { useTierStore } from '../store/useTierStore';
 import { sendFunnelStep } from './api';
+import { newId } from './id';
 
 /**
  * The first launch, step by step, counted on the server for new installs only (no name,
@@ -11,24 +12,32 @@ import { sendFunnelStep } from './api';
 export type FunnelStep = 'open' | 'welcome' | 'first_card' | 'validated';
 
 const KEY = 'tiercraft.funnel';
-let sent: Promise<Set<string>> | null = null;
+/**
+ * The install's own id and the steps already sent. Not the device id: that one changes at
+ * launch when the Keychain gives back an earlier install's, which would split the install.
+ */
+type Saved = { id: string; steps: Set<string> };
+let saved: Promise<Saved> | null = null;
 const load = () =>
-  (sent ??= AsyncStorage.getItem(KEY)
-    .then((raw) => new Set<string>(raw ? (JSON.parse(raw) as string[]) : []))
-    .catch(() => new Set<string>()));
+  (saved ??= AsyncStorage.getItem(KEY)
+    .then((raw) => {
+      const data = raw ? (JSON.parse(raw) as { id?: string; steps?: string[] }) : {};
+      return { id: data.id ?? newId(), steps: new Set(data.steps ?? []) };
+    })
+    .catch(() => ({ id: newId(), steps: new Set<string>() })));
 
 /** Sends `step` once per install (retried at the next occasion when offline). */
 export async function funnelStep(step: FunnelStep): Promise<void> {
   try {
-    const done = await load();
+    const { id, steps } = await load();
     // Only installs whose first launch was counted: an update brings no partial rows.
-    if (done.has(step) || (step !== 'open' && !done.has('open'))) return;
-    done.add(step);
+    if (steps.has(step) || (step !== 'open' && !steps.has('open'))) return;
+    steps.add(step);
     try {
-      await sendFunnelStep(useTierStore.getState().deviceId, step, Constants.expoConfig?.version);
-      await AsyncStorage.setItem(KEY, JSON.stringify([...done]));
+      await sendFunnelStep(id, step, Constants.expoConfig?.version);
+      await AsyncStorage.setItem(KEY, JSON.stringify({ id, steps: [...steps] }));
     } catch {
-      done.delete(step);
+      steps.delete(step);
     }
   } catch {
     // Counting never gets in the way of playing.

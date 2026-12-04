@@ -1,4 +1,4 @@
--- Where new players stop: one row per new install (its random device id), with when it
+-- Where new players stop: one row per new install (a random id of its own), with when it
 -- reached each step of the first launch. No name, no IP: four dates and the app version.
 create table public.install_funnel (
   device_id uuid primary key,

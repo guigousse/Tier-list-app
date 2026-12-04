@@ -5,6 +5,8 @@ import { canVote } from './i18n/regions';
 
 /** Popular lists asked for their votes: the most popular ones only, one request each. */
 const CANDIDATES = 6;
+/** Cards of a first list, at most: ranked in well under a minute. */
+const MAX_CARDS = 10;
 /** The first launch never waits longer than this for the answers. */
 const TIMEOUT_MS = 2500;
 
@@ -24,10 +26,13 @@ export function chooseStarter(candidates: Template[], votes: (number | null)[]):
 /**
  * Lists a new player can start with: templates the player's region may vote on, without
  * past daily lists (their votes are kept apart) nor app lists (their cards wait for App
- * Store icons, and some start already ranked).
+ * Store icons, and some start already ranked). Short ones only, a first game being quick,
+ * while there are any.
  */
 export function starterCandidates(featured: Template[], region: string | null): Template[] {
-  return featured.filter((t) => !t.day && !t.appStoreIds && !t.ranks && canVote(t, region)).slice(0, CANDIDATES);
+  const playable = featured.filter((t) => !t.day && !t.appStoreIds && !t.ranks && canVote(t, region));
+  const short = playable.filter((t) => t.items.length <= MAX_CARDS);
+  return (short.length ? short : playable).slice(0, CANDIDATES);
 }
 
 const votesOf = (t: Template) =>

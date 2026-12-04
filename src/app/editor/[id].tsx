@@ -123,6 +123,7 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
 
   // No ranking ever validated: the first list (opened by the welcome) says what to do.
   const neverValidated = useTierStore((s) => Object.values(s.lists).every((l) => !l.popular?.validatedAt && !l.daily?.validatedAt));
+  const [coachDone, setCoachDone] = useState(false);
   // Nothing ever ranked, in any list: the tray shows how to place a card.
   const firstGame = useTierStore((s) => Object.values(s.lists).every((l) => Object.values(l.placement).every((ids) => ids.length === 0)));
 
@@ -356,12 +357,6 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
         <IconButton icon="ellipsis-horizontal-circle-outline" label={t('editor.options')} onPress={() => setMenuOpen(true)} />
       </View>
       <TierStrip style={styles.strip} />
-      {neverValidated && (list.popular || daily) && !editable ? (
-        <View style={styles.coach}>
-          <Ionicons name="sparkles" size={18} color={colors.primary} />
-          <Text style={styles.coachText}>{t('editor.firstCoach')}</Text>
-        </View>
-      ) : null}
 
       <View ref={viewportRef} collapsable={false} style={{ flex: 1 }} onLayout={(e) => onScrollLayout(e.nativeEvent.layout.height)}>
         <AnimatedScrollView
@@ -459,6 +454,18 @@ function Editor({ list, editing, setEditing }: { list: TierList; editing: boolea
         </>
       )}
 
+      {/* The very first list: what to do, then the list for itself (not shown once a card is placed). */}
+      {neverValidated && (list.popular || daily) && !editable && !coachDone && list.pool.length === total && total > 0 ? (
+        <View style={styles.coachVeil}>
+          <View style={styles.coach}>
+            <Ionicons name="sparkles" size={32} color={colors.primary} />
+            <Text style={styles.coachTitle}>{t('editor.firstCoachTitle')}</Text>
+            <Text style={styles.coachText}>{t('editor.firstCoach')}</Text>
+            <Button label={t('editor.firstCoachStart')} icon="play" onPress={() => setCoachDone(true)} style={{ alignSelf: 'stretch' }} />
+          </View>
+        </View>
+      ) : null}
+
       <CardFocus
         card={focusCard}
         zone={focusZone}
@@ -539,19 +546,20 @@ const styles = StyleSheet.create({
   watermark: { color: colors.border, fontSize: 11, fontWeight: '700', textAlign: 'right', padding: 6 },
   below: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   strip: { marginHorizontal: spacing.md, marginBottom: spacing.sm },
+  coachVeil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(11, 12, 18, 0.82)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   coach: {
-    flexDirection: 'row',
+    width: '100%',
+    maxWidth: 420,
     alignItems: 'center',
-    gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceAlt,
+    gap: spacing.md,
+    padding: spacing.xl,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.primary,
   },
-  coachText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  coachTitle: { color: colors.text, fontSize: 26, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
+  coachText: { color: colors.textMuted, fontSize: 16, lineHeight: 22, textAlign: 'center', marginBottom: spacing.sm },
   wand: { position: 'absolute', right: spacing.lg, bottom: spacing.md, flexDirection: 'row', gap: spacing.md },
   dailyBar: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.tray },
   dailyText: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },

@@ -32,4 +32,12 @@ describe('the first list of a new player', () => {
     expect(starterCandidates(featured, 'GR').map((t) => t.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
     expect(starterCandidates(featured, 'FR').map((t) => t.key)).toEqual(['election', 'a', 'b', 'c', 'd', 'e']);
   });
+
+  it('starts with a short list when there is one, wherever it is in the popularity order', () => {
+    const long = (key: string) => list(key, { items: Array.from({ length: 24 }, (_, i) => `Card ${i}`) });
+    const short = list('fast-food', { items: Array.from({ length: 10 }, (_, i) => `Card ${i}`) });
+    const featured = [...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(long), short];
+    expect(starterCandidates(featured, null).map((t) => t.key)).toEqual(['fast-food']);
+    expect(starterCandidates(featured.slice(0, 7), null).map((t) => t.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  });
 });
