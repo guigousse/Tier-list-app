@@ -1,47 +1,72 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect } from 'react';
+import { useEffect, type Ref } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  interpolateColor,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors } from '../constants/theme';
+import { colors, radius, spacing } from '../constants/theme';
+import { Clickable } from './Clickable';
 import { ENERGY, EnergyIcon } from './Energy';
 
-const BADGE = 52;
+const BADGE = 56;
+const PLAY = 46;
+const GOLD = ['#FFF1A6', ENERGY, '#FFA21F'] as const;
+
+type Props = {
+  /** The card, where the bolts of the reward fly from. */
+  ref?: Ref<View>;
+  title: string;
+  body: string;
+  amount: number;
+  /** Today's ad can still be watched. */
+  live: boolean;
+  /** The ad on its way (ticket, consent, loading) or the reward being paid. */
+  busy: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+};
 
 /**
- * The bolt of the rewarded ad, while it can be watched: a gold halo breathing behind it,
- * the bolt bobbing, two sparkles twinkling in turn. Still once watched for the day.
+ * The rewarded ad, the whole card one button: the bolt with a stylised "x5", the title and
+ * its line, a gold play button. While it can be watched, its border glows and breathes, the
+ * bolt bobs and sparkles twinkle. Once watched for the day: grey and still, with the time
+ * of the next one.
  */
-export function AdRewardBadge({ live }: { live: boolean }) {
+export function AdRewardCard({ ref, title, body, amount, live, busy, onPress, accessibilityLabel }: Props) {
   const reduceMotion = useReducedMotion();
-  const breath = useSharedValue(0);
+  const glow = useSharedValue(0);
   const twinkle = useSharedValue(0);
   const animate = live && !reduceMotion;
   useEffect(() => {
     if (!animate) {
-      cancelAnimation(breath);
+      cancelAnimation(glow);
       cancelAnimation(twinkle);
-      breath.value = 0;
+      glow.value = live ? 0.6 : 0;
       twinkle.value = 0;
       return;
     }
-    breath.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.quad) }), -1, true);
+    glow.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.quad) }), -1, true);
     twinkle.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.linear }), -1);
-  }, [animate, breath, twinkle]);
+  }, [animate, live, glow, twinkle]);
 
-  const haloStyle = useAnimatedStyle(() => ({ opacity: 0.25 + breath.value * 0.45, transform: [{ scale: 1 + breath.value * 0.22 }] }));
-  const boltStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * breath.value }, { rotate: `${-8 + 16 * breath.value}deg` }] }));
+  // The glow outside the card, its border brightening with it.
+  const glowStyle = useAnimatedStyle(() => ({
+    shadowOpacity: live ? 0.25 + glow.value * 0.6 : 0,
+    shadowRadius: 6 + glow.value * 12,
+    borderColor: live ? interpolateColor(glow.value, [0, 1], ['rgba(255, 216, 74, 0.45)', '#FFE98A']) : colors.border,
+  }));
+  const boltStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * glow.value }, { rotate: `${-8 + 16 * glow.value}deg` }] }));
+  const haloStyle = useAnimatedStyle(() => ({ opacity: 0.15 + glow.value * 0.35, transform: [{ scale: 1 + glow.value * 0.18 }] }));
+  const playStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + glow.value * 0.08 }] }));
   const sparkA = useAnimatedStyle(() => {
     const p = twinkle.value < 0.5 ? twinkle.value * 2 : 0;
     return { opacity: Math.sin(Math.PI * p), transform: [{ scale: 0.4 + 0.8 * Math.sin(Math.PI * p) }] };
@@ -52,84 +77,74 @@ export function AdRewardBadge({ live }: { live: boolean }) {
   });
 
   return (
-    <View style={styles.badge}>
-      {live ? <Animated.View style={[styles.halo, haloStyle]} /> : null}
-      <View style={[styles.disc, !live && styles.discOff]}>
-        <Animated.View style={boltStyle}>{live ? <EnergyIcon size={32} /> : <Ionicons name="time-outline" size={26} color={colors.textMuted} />}</Animated.View>
-      </View>
-      {live ? (
-        <>
-          <Animated.View style={[styles.spark, { top: -2, right: -2 }, sparkA]}>
-            <Ionicons name="sparkles" size={16} color="#FFF3B0" />
+    // The glow on a view of its own: iOS clips a shadow with an overflow, and a pressed card fades.
+    <Animated.View style={[styles.glow, live && styles.glowLive, glowStyle]}>
+      <Clickable
+        ref={ref}
+        collapsable={false}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled: !live || busy, busy }}
+        disabled={!live || busy}
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, live && styles.cardLive, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+      >
+        <View style={styles.badge}>
+          {live ? <Animated.View style={[styles.halo, haloStyle]} /> : null}
+          <View style={[styles.disc, !live && styles.discOff]}>
+            <Animated.View style={boltStyle}>
+              {live ? <EnergyIcon size={34} /> : <Ionicons name="time-outline" size={26} color={colors.textMuted} />}
+            </Animated.View>
+          </View>
+          {live ? (
+            <>
+              <View style={styles.times}>
+                <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+                <Text style={styles.timesText}>x{amount}</Text>
+              </View>
+              <Animated.View style={[styles.spark, { top: -4, right: 0 }, sparkA]}>
+                <Ionicons name="sparkles" size={15} color="#FFF3B0" />
+              </Animated.View>
+              <Animated.View style={[styles.spark, { top: 6, left: -6 }, sparkB]}>
+                <Ionicons name="sparkles" size={11} color="#FFF3B0" />
+              </Animated.View>
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.text}>
+          <Text style={[styles.title, live && styles.titleLive]}>{title}</Text>
+          <Text style={styles.body}>{body}</Text>
+        </View>
+
+        {live ? (
+          <Animated.View style={[styles.play, playStyle]}>
+            <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+            {busy ? <ActivityIndicator color="#2A1B00" /> : <Ionicons name="play" size={22} color="#2A1B00" style={styles.playIcon} />}
           </Animated.View>
-          <Animated.View style={[styles.spark, { bottom: 0, left: -4 }, sparkB]}>
-            <Ionicons name="sparkles" size={12} color="#FFF3B0" />
-          </Animated.View>
-        </>
-      ) : null}
-    </View>
-  );
-}
-
-const PILL_W = 100;
-
-/**
- * The gold "▶ +5 ⚡" of the rewarded ad: a light sweeping across it now and then, and a
- * soft pulse, so the reward catches the eye. A spinner while the ad loads.
- */
-export function AdRewardCta({ amount, live, busy }: { amount: number; live: boolean; busy: boolean }) {
-  const reduceMotion = useReducedMotion();
-  const sweep = useSharedValue(0);
-  const pulse = useSharedValue(0);
-  const animate = live && !busy && !reduceMotion;
-  useEffect(() => {
-    if (!animate) {
-      cancelAnimation(sweep);
-      cancelAnimation(pulse);
-      sweep.value = 0;
-      pulse.value = 0;
-      return;
-    }
-    sweep.value = withRepeat(withSequence(withTiming(1, { duration: 750, easing: Easing.inOut(Easing.quad) }), withDelay(1400, withTiming(0, { duration: 0 }))), -1);
-    pulse.value = withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true);
-  }, [animate, sweep, pulse]);
-
-  const sweepStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -40 + sweep.value * (PILL_W + 80) }, { rotate: '20deg' }] }));
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + pulse.value * 0.06 }],
-    shadowOpacity: 0.35 + pulse.value * 0.45,
-  }));
-
-  if (!live) return null;
-  return (
-    // The glow outside, the gradient and the sweep clipped inside: iOS clips a shadow with its view.
-    <Animated.View style={[styles.pill, pulseStyle]}>
-      <View style={styles.pillInner}>
-        <LinearGradient colors={['#FFF1A6', ENERGY, '#FFA21F']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
-        {busy ? (
-          <ActivityIndicator color="#2A1B00" />
-        ) : (
-          <>
-            <Ionicons name="play" size={14} color="#2A1B00" />
-            <Text style={styles.pillText}>+{amount}</Text>
-            <View style={styles.pillBolt}>
-              <EnergyIcon size={16} />
-            </View>
-          </>
-        )}
-        <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
-      </View>
+        ) : null}
+      </Clickable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  glow: {
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    shadowColor: ENERGY,
+    shadowOffset: { width: 0, height: 0 },
+    backgroundColor: colors.surface,
+  },
+  glowLive: { elevation: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg - 1.5 },
+  cardLive: { backgroundColor: 'rgba(255, 216, 74, 0.1)' },
   badge: { width: BADGE, height: BADGE, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: BADGE, height: BADGE, borderRadius: BADGE / 2, backgroundColor: ENERGY },
   disc: {
-    width: BADGE - 6,
-    height: BADGE - 6,
-    borderRadius: (BADGE - 6) / 2,
+    width: BADGE - 8,
+    height: BADGE - 8,
+    borderRadius: (BADGE - 8) / 2,
     backgroundColor: '#3A2A00',
     borderWidth: 2,
     borderColor: ENERGY,
@@ -137,20 +152,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   discOff: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-  spark: { position: 'absolute' },
-  pill: { width: PILL_W, height: 42, borderRadius: 21, shadowColor: ENERGY, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  pillInner: {
-    flex: 1,
-    borderRadius: 21,
+  // The "x5": a gold tag across the bolt's corner, tilted like a sticker.
+  times: {
+    position: 'absolute',
+    right: -8,
+    bottom: -4,
+    minWidth: 30,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: 11,
     overflow: 'hidden',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    borderWidth: 1.5,
+    borderWidth: 2,
+    borderColor: '#2A1B00',
+    transform: [{ rotate: '-10deg' }],
+  },
+  timesText: { color: '#2A1B00', fontSize: 14, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
+  spark: { position: 'absolute' },
+  text: { flex: 1, gap: 4 },
+  title: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  titleLive: { color: ENERGY },
+  body: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
+  play: {
+    width: PLAY,
+    height: PLAY,
+    borderRadius: PLAY / 2,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
     borderColor: '#FFF6C9',
   },
-  pillBolt: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#2A1B00', alignItems: 'center', justifyContent: 'center' },
-  pillText: { color: '#2A1B00', fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  sweep: { position: 'absolute', left: 0, top: -20, width: 22, height: 90, backgroundColor: 'rgba(255,255,255,0.65)' },
+  // The play triangle looks centred a little to the right.
+  playIcon: { marginLeft: 3 },
 });

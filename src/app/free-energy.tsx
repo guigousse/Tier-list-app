@@ -5,7 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AdRewardBadge, AdRewardCta } from '../components/AdReward';
+import { AdRewardCard } from '../components/AdReward';
 import { Clickable } from '../components/Clickable';
 import { ENERGY, EnergyAmount } from '../components/Energy';
 import { PurchaseBurst } from '../components/PurchaseBurst';
@@ -102,25 +102,16 @@ export default function FreeEnergy() {
         </View>
 
         {showAd ? (
-          <Clickable
+          <AdRewardCard
             ref={adCard}
-            collapsable={false}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('app.free.adTitle')}, +${AD_REWARD}`}
-            accessibilityState={{ disabled: !adAvailable || adBusy, busy: adBusy }}
-            disabled={!adAvailable || adBusy}
+            title={t('app.store.freeEnergy')}
+            body={!adAvailable && ad.status?.nextAt ? nextAdText(ad.status.nextAt, t, locale) : t('app.free.adBody')}
+            amount={AD_REWARD}
+            live={adAvailable}
+            busy={adBusy}
             onPress={() => watchAd()}
-            style={({ pressed }) => [styles.card, styles.adOn, adAvailable && styles.adReady, pressed && { opacity: 0.8 }]}
-          >
-            <AdRewardBadge live={adAvailable} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.cardTitle}>{t('app.free.adTitle')}</Text>
-              <Text style={styles.muted}>
-                {!adAvailable && ad.status?.nextAt ? nextAdText(ad.status.nextAt, t, locale) : t('app.free.adBody')}
-              </Text>
-            </View>
-            <AdRewardCta amount={AD_REWARD} live={adAvailable} busy={adBusy} />
-          </Clickable>
+            accessibilityLabel={`${t('app.store.freeEnergy')}, ${t('app.free.adTitle')}, +${AD_REWARD}`}
+          />
         ) : (
           // Web and Android: no ad there, the place is kept, said to come.
           <View style={[styles.card, styles.ad]} accessible accessibilityState={{ disabled: true }}>
@@ -274,8 +265,6 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontSize: 17, fontWeight: '800', flexShrink: 1 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   ad: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, opacity: 0.7 },
-  adOn: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  adReady: { borderColor: ENERGY, borderWidth: 1.5, backgroundColor: 'rgba(255, 216, 74, 0.1)' },
   adHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   soon: { backgroundColor: colors.surfaceAlt, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   soonText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
