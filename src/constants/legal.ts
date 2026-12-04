@@ -46,13 +46,13 @@ export const PRIVACY: LegalSection[] = [
       'Vercel : site de l’app et pages des liens de partage.',
       'Wikimedia et App Store : quand vous cherchez une image, le nom de la carte leur est envoyé ; les modèles avec des icônes d’apps interrogent l’App Store. Aucune donnée personnelle n’est transmise.',
       'Expo : téléchargement des mises à jour de l’app.',
-      'Google Analytics pour Firebase : statistiques d’usage, seulement si vous l’acceptez, sans identifiant publicitaire ni partage avec la publicité de Google. Les données peuvent être traitées hors de l’Union européenne, sous les garanties prévues par le RGPD, et sont conservées 2 mois. Google AdMob : seulement si vous choisissez de regarder une pub contre de l’énergie, une pub non personnalisée ; Google reçoit alors des informations techniques sur l’appareil (adresse IP, modèle, langue) pour l’afficher et lutter contre la fraude, et nous confirme qu’elle a été vue avec un code aléatoire, sans rien savoir de vous.',
+      'Google Analytics pour Firebase : statistiques d’usage, seulement si vous l’acceptez, sans identifiant publicitaire ni partage avec la publicité de Google. Les données peuvent être traitées hors de l’Union européenne, sous les garanties prévues par le RGPD, et sont conservées 2 mois. Google AdMob : des pubs non personnalisées, celle que vous choisissez de regarder contre de l’énergie et une pub plein écran entre deux listes quand vous en enchaînez plusieurs (avant la 3e liste du jour, puis toutes les 3 listes) ; Google reçoit alors des informations techniques sur l’appareil (adresse IP, modèle, langue) pour l’afficher et lutter contre la fraude, et, pour la pub contre de l’énergie, nous confirme qu’elle a été vue avec un code aléatoire, sans rien savoir de vous.',
     ],
   },
   {
     title: 'Ce que nous ne faisons pas',
     bullets: [
-      'Pas de compte e-mail, aucune publicité imposée (seulement celles que vous choisissez de regarder contre de l’énergie), pas de pistage publicitaire.',
+      'Pas de compte e-mail, pas de pub pendant que vous classez (seulement entre deux listes, et celles que vous choisissez de regarder contre de l’énergie), pas de pistage publicitaire.',
       'Pas de revente ni de partage de données à des tiers.',
       'Pas d’accès à vos photos en dehors de celles que vous choisissez pour une carte.',
     ],

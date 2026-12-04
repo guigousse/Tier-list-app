@@ -15,6 +15,7 @@ import { ListRow } from '../components/ListRow';
 import { IconButton, SectionTitle, type IconName } from '../components/ui';
 import { colors, radius, spacing, TIER_COLORS } from '../constants/theme';
 import { createAndOpen } from '../lib/create';
+import { prepareInterstitial } from '../lib/interstitialAd';
 import { joinStamp, shouldOfferInvite } from '../lib/invite';
 import { useResponsive } from '../lib/layout';
 import { popularity, useCatalog, useFeaturedTemplates } from '../store/useCatalog';
@@ -87,6 +88,7 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       useMail.getState().refresh();
+      prepareInterstitial();
       setFocused(true);
       return () => setFocused(false);
     }, []),

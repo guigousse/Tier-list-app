@@ -7,6 +7,7 @@ import { fetchAppIcons } from './appstore';
 import { t } from './i18n/useT';
 import { downloadCardImage } from './images';
 import { recordTemplateView, type DailyList } from './api';
+import { openNewList } from './interstitialAd';
 import { copiesByKey } from './publicSync';
 
 /**
@@ -42,8 +43,10 @@ export function openDaily(daily: DailyList, replace = false): void {
     go({ pathname: '/results/[id]', params: { id: existing.id } });
     return;
   }
-  const id = existing?.id ?? store.createDailyList(daily, useCatalog.getState().icons);
-  go({ pathname: '/editor/[id]', params: { id } });
+  openNewList(() => {
+    const id = existing?.id ?? useTierStore.getState().createDailyList(daily, useCatalog.getState().icons);
+    go({ pathname: '/editor/[id]', params: { id } });
+  });
 }
 
 /**
@@ -60,16 +63,22 @@ export function openPopular(shown: Template, replace = false): void {
   const existing =
     (template.day ? lists.find((l) => l.daily?.day === template.day) : undefined) ??
     copiesByKey(lists, () => voteKey).get(template.key);
-  // Today's daily tier list (e.g. from a friend's profile): play it as the daily one.
-  const { daily: today, icons } = useCatalog.getState();
-  const id =
-    existing?.id ?? (template.day && template.day === today?.day ? store.createDailyList(today, icons) : store.createPopularList(template, icons));
-  // Cards added to the list since the copy was made arrive to rank.
-  if (existing?.popular) store.syncPopular(existing.id, template, icons);
-  (replace ? router.replace : router.push)({ pathname: '/editor/[id]', params: { id } });
-  // Counts in the trends (latest view per device).
-  recordTemplateView(template.key, store.deviceId).catch(() => {});
-  if (!existing && template.appStoreIds) attachAppIcons(id, template).catch(() => {});
+  const play = () => {
+    // Today's daily tier list (e.g. from a friend's profile): play it as the daily one.
+    const { daily: today, icons } = useCatalog.getState();
+    const store = useTierStore.getState();
+    const id =
+      existing?.id ?? (template.day && template.day === today?.day ? store.createDailyList(today, icons) : store.createPopularList(template, icons));
+    // Cards added to the list since the copy was made arrive to rank.
+    if (existing?.popular) store.syncPopular(existing.id, template, icons);
+    (replace ? router.replace : router.push)({ pathname: '/editor/[id]', params: { id } });
+    // Counts in the trends (latest view per device).
+    recordTemplateView(template.key, store.deviceId).catch(() => {});
+    if (!existing && template.appStoreIds) attachAppIcons(id, template).catch(() => {});
+  };
+  // A list already answered reopens as it is; a new one may come behind the interstitial.
+  if (existing?.popular?.validatedAt || existing?.daily?.validatedAt) play();
+  else openNewList(play);
 }
 
 /** Gives the template's cards their app icon, in the background (cards keep their name if offline). */

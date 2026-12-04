@@ -55,6 +55,9 @@ function native(): Ads | null {
 
 export const adsSupported = () => native() !== null;
 
+/** The ad SDK, or null where there is none (web, Android, Expo Go). */
+export const adsSdk = native;
+
 type T = (key: string, params?: Record<string, string | number>) => string;
 
 /** "Prochaine pub mardi 27 octobre à 16:05": a week is too long to say a day without its date. */
@@ -91,6 +94,19 @@ async function canRequestAds(ads: Ads): Promise<boolean | null> {
 }
 
 let started: Promise<unknown> | null = null;
+
+/** Starts the ad SDK once, for the rewarded ad and the interstitial alike. */
+export function startAds(ads: Ads): Promise<unknown> {
+  started ??= ads
+    .default()
+    .initialize()
+    .catch((e: unknown) => {
+      // Tried again at the next ad.
+      started = null;
+      throw e;
+    });
+  return started;
+}
 
 // An ad that never answers must not hold the button forever.
 const LOAD_TIMEOUT = 30_000;
@@ -170,15 +186,7 @@ export async function watchAd(): Promise<AdOutcome> {
     const allowed = await canRequestAds(ads);
     if (allowed === null) return stop('failed', 'failed');
     if (!allowed) return stop('consent', 'consent');
-    started ??= ads
-      .default()
-      .initialize()
-      .catch((e: unknown) => {
-        // Tried again at the next tap.
-        started = null;
-        throw e;
-      });
-    await started;
+    await startAds(ads);
 
     const before = useCredits.getState().balance;
     const watched = await play(ads, ticket);

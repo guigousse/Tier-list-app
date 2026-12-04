@@ -26,6 +26,7 @@ import { useResponsive } from '../../lib/layout';
 import { dailyStreak } from '../../lib/streak';
 import { openDaily, openPopular } from '../../lib/create';
 import { useNextList } from '../../lib/nextList';
+import { prepareInterstitial } from '../../lib/interstitialAd';
 import type { Card } from '../../store/types';
 import { rankingOf, useTierStore } from '../../store/useTierStore';
 import { own } from '../../lib/own';
@@ -49,6 +50,11 @@ export default function ResultsScreen() {
   // Results are fetched by daily date or popular statistics key.
   const key = list?.daily ? list.daily.day : list?.popular?.voteKey;
   const validated = Boolean(ranked?.validatedAt);
+
+  // The next list may open behind an ad: loaded now, while the player reads.
+  useEffect(() => {
+    if (validated) prepareInterstitial();
+  }, [validated]);
 
   useEffect(() => {
     if (!key || !validated || !list) return;
