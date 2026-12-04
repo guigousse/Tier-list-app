@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdRewardBadge, AdRewardCta } from '../components/AdReward';
 import { Clickable } from '../components/Clickable';
 import { ENERGY, EnergyAmount } from '../components/Energy';
 import { PurchaseBurst } from '../components/PurchaseBurst';
@@ -28,7 +29,7 @@ import {
   refreshReferrals,
   useReferrals,
 } from '../lib/referrals';
-import { adsSupported, nextAdText, refreshAdStatus, useRewardedAd, watchAd } from '../lib/rewardedAd';
+import { AD_REWARD, adsSupported, nextAdText, refreshAdStatus, useRewardedAd, watchAd } from '../lib/rewardedAd';
 import { useCatalog, usePopularTemplates } from '../store/useCatalog';
 import type { TierList } from '../store/types';
 import { useTierStore } from '../store/useTierStore';
@@ -105,24 +106,20 @@ export default function FreeEnergy() {
             ref={adCard}
             collapsable={false}
             accessibilityRole="button"
+            accessibilityLabel={`${t('app.free.adTitle')}, +${AD_REWARD}`}
             accessibilityState={{ disabled: !adAvailable || adBusy, busy: adBusy }}
             disabled={!adAvailable || adBusy}
             onPress={() => watchAd()}
             style={({ pressed }) => [styles.card, styles.adOn, adAvailable && styles.adReady, pressed && { opacity: 0.8 }]}
           >
-            <View style={[styles.round, { backgroundColor: adAvailable ? ENERGY : colors.surfaceAlt }]}>
-              {adBusy ? (
-                <ActivityIndicator color="#2A1B00" />
-              ) : (
-                <Ionicons name={adAvailable ? 'play' : 'time-outline'} size={22} color={adAvailable ? '#2A1B00' : colors.textMuted} />
-              )}
-            </View>
+            <AdRewardBadge live={adAvailable} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.cardTitle}>{t('app.free.adTitle')}</Text>
               <Text style={styles.muted}>
                 {!adAvailable && ad.status?.nextAt ? nextAdText(ad.status.nextAt, t, locale) : t('app.free.adBody')}
               </Text>
             </View>
+            <AdRewardCta amount={AD_REWARD} live={adAvailable} busy={adBusy} />
           </Clickable>
         ) : (
           // Web and Android: no ad there, the place is kept, said to come.
@@ -278,7 +275,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   ad: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, opacity: 0.7 },
   adOn: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  adReady: { borderColor: ENERGY, backgroundColor: 'rgba(255, 216, 74, 0.08)' },
+  adReady: { borderColor: ENERGY, borderWidth: 1.5, backgroundColor: 'rgba(255, 216, 74, 0.1)' },
   adHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   soon: { backgroundColor: colors.surfaceAlt, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   soonText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },

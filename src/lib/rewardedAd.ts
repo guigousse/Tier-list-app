@@ -175,6 +175,8 @@ function play(ads: Ads, ticket: string): Promise<'earned' | 'closed' | 'failed'>
 
 // AdMob calls the server within seconds of the reward: about ten seconds of asking.
 const POLL_MS = [1000, 1500, 2000, 2500, 3000];
+// Long enough for the ad's screen to slide away.
+const SHOW_AFTER_CLOSE = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Waits for the server to have paid the ad: the week's ad then shows as taken. */
@@ -223,6 +225,7 @@ export async function watchAd(): Promise<AdOutcome> {
     if (watched === 'failed') return stop('failed', 'failed');
 
     useRewardedAd.setState({ phase: 'waiting' });
+    const closedAt = Date.now();
     const claimed = await claim(wallet, ticket);
     let paid: AdStatus | null;
     let to: number | null;
@@ -243,6 +246,8 @@ export async function watchAd(): Promise<AdOutcome> {
       to = typeof after === 'number' ? after : before === null ? null : before + AD_REWARD;
       if (after === null && to !== null) setBalance(to);
     }
+    // The ad's screen gone first: the bolts and the thunder on the page, not under the ad.
+    await sleep(Math.max(0, SHOW_AFTER_CLOSE - (Date.now() - closedAt)));
     useRewardedAd.setState({
       status: paid,
       celebration: before !== null && to !== null && to > before ? { from: before, to, key: Date.now() } : null,
