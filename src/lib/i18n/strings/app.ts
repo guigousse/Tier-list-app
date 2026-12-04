@@ -72,6 +72,9 @@ export const app: Strings = {
     'app.results.edit': 'Modifier',
     'app.results.share': 'Partager',
     'app.results.home': 'Accueil',
+    'app.results.next': 'Liste suivante',
+    'app.results.nextDaily': 'Tier list du jour',
+    'app.results.nextPlay': 'Jouer',
     'app.results.shareImage': 'Image pour les réseaux sociaux',
 
     'app.popular.all': 'Toutes',
@@ -306,6 +309,9 @@ export const app: Strings = {
     'app.results.edit': 'Edit',
     'app.results.share': 'Share',
     'app.results.home': 'Home',
+    'app.results.next': 'Next list',
+    'app.results.nextDaily': 'Today’s tier list',
+    'app.results.nextPlay': 'Play',
     'app.results.shareImage': 'Image for social media',
 
     'app.popular.all': 'All',
@@ -540,6 +546,9 @@ export const app: Strings = {
     'app.results.edit': 'Editar',
     'app.results.share': 'Compartir',
     'app.results.home': 'Inicio',
+    'app.results.next': 'Siguiente lista',
+    'app.results.nextDaily': 'Tier list del día',
+    'app.results.nextPlay': 'Jugar',
     'app.results.shareImage': 'Imagen para redes sociales',
 
     'app.popular.all': 'Todas',
@@ -774,6 +783,9 @@ export const app: Strings = {
     'app.results.edit': 'Αλλαγή',
     'app.results.share': 'Μοίρασε',
     'app.results.home': 'Αρχική',
+    'app.results.next': 'Επόμενη λίστα',
+    'app.results.nextDaily': 'Η tier list της ημέρας',
+    'app.results.nextPlay': 'Παίξτε',
     'app.results.shareImage': 'Εικόνα για social media',
 
     'app.popular.all': 'Όλες',

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +24,8 @@ import { useT } from '../../lib/i18n/useT';
 import { useLocalizedList } from '../../lib/i18n/useContent';
 import { useResponsive } from '../../lib/layout';
 import { dailyStreak } from '../../lib/streak';
+import { openDaily, openPopular } from '../../lib/create';
+import { useNextList } from '../../lib/nextList';
 import type { Card } from '../../store/types';
 import { rankingOf, useTierStore } from '../../store/useTierStore';
 import { own } from '../../lib/own';
@@ -34,6 +37,7 @@ export default function ResultsScreen() {
   const { t, upper, locale } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const list = useLocalizedList(useTierStore((s) => own(s.lists, id)));
+  const next = useNextList(list);
   const allLists = useTierStore((s) => s.lists);
   const [results, setResults] = useState<{ key: string; data?: DailyResults; failed?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -158,6 +162,13 @@ export default function ResultsScreen() {
   };
 
   const edit = () => router.replace({ pathname: '/editor/[id]', params: { id: list.id } });
+  // The next list, played in place of these results (back still returns home).
+  const playNext = () => {
+    if (!next) return;
+    track('next_list', { kind: next.kind });
+    if (next.kind === 'daily') openDaily(next.daily, true);
+    else openPopular(next.template, true);
+  };
   const home = () => (router.canDismiss() ? router.dismissTo('/') : router.replace('/'));
 
   return (
@@ -273,6 +284,21 @@ export default function ResultsScreen() {
           </>
         )}
       </ScrollView>
+      {next ? (
+        <Clickable accessibilityRole="button" onPress={playNext} style={({ pressed }) => [styles.next, pressed && { opacity: 0.85 }]}>
+          <Text style={styles.nextEmoji}>{next.kind === 'daily' ? next.daily.emoji : next.template.emoji}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nextKicker}>{upper(next.kind === 'daily' ? t('app.results.nextDaily') : t('app.results.next'))}</Text>
+            <Text style={styles.nextTitle} numberOfLines={1}>
+              {next.kind === 'daily' ? next.daily.title : next.template.title}
+            </Text>
+          </View>
+          <View style={styles.nextPlay}>
+            <Text style={styles.nextPlayText}>{t('app.results.nextPlay')}</Text>
+            <Ionicons name="play" size={16} color={colors.primaryText} />
+          </View>
+        </Clickable>
+      ) : null}
       <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.md }]}>
         <Button style={styles.action} variant="secondary" icon="arrow-back" label={t('app.results.edit')} onPress={edit} />
         <Button style={styles.action} variant="secondary" icon="share-outline" label={t('app.results.share')} onPress={() => setShareOpen(true)} />
@@ -338,6 +364,21 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   action: { flex: 1, paddingHorizontal: spacing.sm },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  nextEmoji: { fontSize: 30 },
+  nextKicker: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  nextTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  nextPlay: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  nextPlayText: { color: colors.primaryText, fontSize: 15, fontWeight: '800' },
   offscreen: { position: 'absolute', left: -2000, top: 0 },
   barText: { color: '#111', fontSize: 10, fontWeight: '800', lineHeight: 18 },
 });
