@@ -76,7 +76,7 @@ export function collectReferrals(wallet: string): Promise<number> {
 }
 
 /** Tier list stored under `code`, or null if the code doesn't exist. */
-/** Whether the week's rewarded ad can be watched: { available, next_at } (supabase/migrations/*_ad_rewards.sql). */
+/** Whether today's rewarded ad can be watched: { available, next_at } (supabase/migrations/*_ad_rewards.sql). */
 export function adStatus(wallet: string): Promise<unknown> {
   return rpc<unknown>('ad_status', { wallet });
 }
@@ -84,6 +84,11 @@ export function adStatus(wallet: string): Promise<unknown> {
 /** A single-use ticket for the ad about to play, { available, ticket }, or { available: false, next_at }. */
 export function adTicket(wallet: string): Promise<unknown> {
   return rpc<unknown>('ad_ticket', { wallet });
+}
+
+/** The reward of the ad just watched, claimed with its ticket: { result, balance, available, next_at }. */
+export function adClaim(wallet: string, ticket: string): Promise<unknown> {
+  return rpc<unknown>('ad_claim', { wallet, ticket });
 }
 
 export async function fetchSharedList(code: string): Promise<SharedList | null> {

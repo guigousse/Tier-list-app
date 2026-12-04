@@ -1,6 +1,6 @@
 import * as ads from 'react-native-google-mobile-ads';
 
-import { adStatus, adTicket } from '../lib/api';
+import { adClaim, adStatus, adTicket } from '../lib/api';
 import { openWallet, useCredits } from '../lib/credits';
 import { t } from '../lib/i18n/useT';
 import { AD_UNIT_ID, adsSupported, nextAdText, parseAdStatus, refreshAdStatus, useRewardedAd, watchAd } from '../lib/rewardedAd';
@@ -54,11 +54,12 @@ jest.mock('react-native-google-mobile-ads', () => {
     },
   };
 });
-jest.mock('../lib/api', () => ({ ...jest.requireActual('../lib/api'), adStatus: jest.fn(), adTicket: jest.fn() }));
+jest.mock('../lib/api', () => ({ ...jest.requireActual('../lib/api'), adStatus: jest.fn(), adTicket: jest.fn(), adClaim: jest.fn() }));
 jest.mock('../lib/credits', () => ({ ...jest.requireActual('../lib/credits'), openWallet: jest.fn() }));
 
 const status = adStatus as jest.MockedFunction<typeof adStatus>;
 const ticket = adTicket as jest.MockedFunction<typeof adTicket>;
+const claimAd = adClaim as jest.MockedFunction<typeof adClaim>;
 const consent = ads.AdsConsent as unknown as { gatherConsent: jest.Mock; getConsentInfo: jest.Mock };
 const wallet = openWallet as jest.MockedFunction<typeof openWallet>;
 const NEXT = '2026-10-27T14:05:00Z';
@@ -69,6 +70,7 @@ beforeEach(() => {
   mockCreated.length = 0;
   status.mockReset();
   ticket.mockReset();
+  claimAd.mockReset().mockResolvedValue({ result: 'credited', balance: 17, available: false, next_at: NEXT });
   wallet.mockReset();
   consent.gatherConsent.mockReset().mockResolvedValue({ canRequestAds: true, status: 'OBTAINED' });
   consent.getConsentInfo.mockReset().mockResolvedValue({ canRequestAds: true });
@@ -100,10 +102,10 @@ describe('the status from the server', () => {
     expect(useRewardedAd.getState().status).toEqual({ available: false, nextAt: NEXT });
   });
 
-  it('the next ad, said with its day and hour in the player’s language', () => {
-    const text = nextAdText(NEXT, t, 'fr-FR');
-    expect(text).toMatch(/^Prochaine pub /);
-    expect(text).toContain('27 octobre');
+  it('the next ad, said with its hour in the player’s language, and its day when it isn’t today', () => {
+    const at = new Date(2026, 9, 27, 0, 0);
+    expect(nextAdText(at.toISOString(), t, 'fr-FR', new Date(2026, 9, 26, 20))).toBe('Prochaine pub mardi à 00:00');
+    expect(nextAdText(new Date(2026, 9, 26, 23, 30).toISOString(), t, 'fr-FR', new Date(2026, 9, 26, 20))).toBe('Prochaine pub à 23:30');
   });
 });
 
@@ -114,13 +116,12 @@ describe('the ads, only where the app can show them', () => {
 });
 
 describe('watching an ad', () => {
-  it('a ticket, the consent asked at the tap, then a non-personalised ad carrying the ticket', async () => {
-    status.mockResolvedValue({ available: false, next_at: NEXT });
-    wallet.mockImplementation(async () => {
-      useCredits.setState({ balance: 17 });
-      return 17;
-    });
+  it('a ticket, the consent asked at the tap, then a non-personalised ad carrying the ticket, paid at once', async () => {
     await expect(run(watchAd())).resolves.toBe('credited');
+    // Claimed with its ticket as soon as the ad closes: no waiting for AdMob's callback.
+    expect(claimAd).toHaveBeenCalledWith('w', 'T'.repeat(64));
+    expect(status).not.toHaveBeenCalled();
+    expect(useCredits.getState().balance).toBe(17);
     expect(ticket).toHaveBeenCalledWith('w');
     expect(consent.gatherConsent).toHaveBeenCalled();
     expect(mockCreated).toEqual([
@@ -129,7 +130,7 @@ describe('watching an ad', () => {
         options: { requestNonPersonalizedAdsOnly: true, serverSideVerificationOptions: { customData: 'T'.repeat(64) } },
       },
     ]);
-    // The server credited: the bolts fly from the old balance to the new one.
+    // The bolts fly from the old balance to the new one.
     expect(useRewardedAd.getState()).toMatchObject({
       phase: 'idle',
       notice: null,
@@ -142,7 +143,29 @@ describe('watching an ad', () => {
     expect(AD_UNIT_ID.release).toBe('ca-app-pub-6928338731034491/7429871139');
   });
 
+  it('paid by AdMob’s callback first: paid all the same', async () => {
+    claimAd.mockResolvedValue({ result: 'used', balance: 17, available: false, next_at: NEXT });
+    await expect(run(watchAd())).resolves.toBe('credited');
+    expect(useRewardedAd.getState()).toMatchObject({ celebration: { from: 12, to: 17 } });
+  });
+
+  it('already paid today (another device): nothing more, the time of the next one', async () => {
+    claimAd.mockResolvedValue({ result: 'today', balance: 12, available: false, next_at: NEXT });
+    await expect(run(watchAd())).resolves.toBe('unavailable');
+    expect(useRewardedAd.getState()).toMatchObject({ phase: 'idle', celebration: null, status: { available: false, nextAt: NEXT } });
+  });
+
+  it('the claim out of reach: AdMob’s callback is waited for', async () => {
+    claimAd.mockRejectedValue(new Error('offline'));
+    status.mockResolvedValue({ available: false, next_at: NEXT });
+    wallet.mockResolvedValue(17);
+    await expect(run(watchAd())).resolves.toBe('credited');
+    expect(claimAd.mock.calls.length).toBeGreaterThan(1);
+    expect(useRewardedAd.getState()).toMatchObject({ celebration: { from: 12, to: 17 } });
+  });
+
   it('the server slow to credit: the reward is said to come, no show', async () => {
+    claimAd.mockRejectedValue(new Error('offline'));
     status.mockResolvedValue({ available: true, next_at: null });
     await expect(run(watchAd())).resolves.toBe('pending');
     // Asked a few times over about ten seconds, not forever.
@@ -159,7 +182,7 @@ describe('watching an ad', () => {
     expect(useRewardedAd.getState()).toMatchObject({ phase: 'idle', notice: null, celebration: null });
   });
 
-  it('the week’s ad already paid: no consent asked, no ad, the next date', async () => {
+  it('today’s ad already paid: no consent asked, no ad, the next date', async () => {
     ticket.mockResolvedValue({ available: false, next_at: NEXT });
     await expect(run(watchAd())).resolves.toBe('unavailable');
     expect(consent.gatherConsent).not.toHaveBeenCalled();

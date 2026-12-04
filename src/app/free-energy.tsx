@@ -35,7 +35,7 @@ import { useTierStore } from '../store/useTierStore';
 
 const GREEN = '#7BE495';
 
-/** Energy without paying: a rewarded ad once a week (iOS), and referrals. */
+/** Energy without paying: a rewarded ad once a day (iOS), and referrals. */
 export default function FreeEnergy() {
   const insets = useSafeAreaInsets();
   const { column, gutter } = useResponsive();

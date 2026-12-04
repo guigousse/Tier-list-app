@@ -3,14 +3,15 @@ import { create } from 'zustand';
 import type { BoltShow } from '../components/useBoltShow';
 import { useTierStore } from '../store/useTierStore';
 import { type AdsSdk, loadAdsSdk } from './adsSdk';
-import { adStatus, adTicket } from './api';
+import { adClaim, adStatus, adTicket } from './api';
 import { openWallet, setBalance, useCredits, walletForRequest } from './credits';
 
 /**
- * The rewarded ad of the "Free energy" page: 5 credits, once a week. The app never
- * credits itself: it takes a ticket from the server, hands it to the ad as its
- * server-side verification data, and AdMob's signed callback pays the wallet
- * (supabase/functions/ad-reward). Here, only the waiting and the show.
+ * The rewarded ad of the "Free energy" page: 5 credits, once a day (from midnight, Paris
+ * time). The app takes a single-use ticket from the server, hands it to the ad as its
+ * server-side verification data, and claims the reward with it as soon as the ad says it
+ * was watched (public.ad_claim): the energy shows at once. AdMob's signed callback
+ * (supabase/functions/ad-reward) pays the same ticket if the claim couldn't: once only.
  */
 export const AD_REWARD = 5;
 
@@ -60,10 +61,38 @@ export const adsSdk = native;
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
-/** "Prochaine pub mardi 27 octobre à 16:05": a week is too long to say a day without its date. */
-export function nextAdText(nextAt: string, t: T, locale: string): string {
-  const day = new Date(nextAt).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  return t('app.free.adNext', { day });
+/** "Prochaine pub à 00:00", or with its day when it isn't today ("demain" said by the weekday). */
+export function nextAdText(nextAt: string, t: T, locale: string, now = new Date()): string {
+  const at = new Date(nextAt);
+  const time = at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  if (at.toDateString() === now.toDateString()) return t('app.free.adNextToday', { time });
+  return t('app.free.adNext', { day: at.toLocaleDateString(locale, { weekday: 'long' }), time });
+}
+
+export type AdClaim = { result: string; balance: number | null; status: AdStatus | null };
+
+export function parseAdClaim(raw: unknown): AdClaim | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.result !== 'string') return null;
+  return { result: r.result, balance: typeof r.balance === 'number' ? r.balance : null, status: parseAdStatus(raw) };
+}
+
+/** The claim's results that mean the ad is paid: now, before, or by AdMob's callback. */
+const PAID = new Set(['credited', 'already', 'used']);
+
+/** Claims the ad just watched; null when the server couldn't be reached. */
+async function claim(wallet: string, ticket: string): Promise<AdClaim | null> {
+  for (const ms of [0, 1000, 2000]) {
+    if (ms) await sleep(ms);
+    try {
+      const claimed = parseAdClaim(await adClaim(wallet, ticket));
+      if (claimed) return claimed;
+    } catch {
+      // Asked again, then AdMob's callback is waited for.
+    }
+  }
+  return null;
 }
 
 export async function refreshAdStatus(): Promise<void> {
@@ -194,11 +223,26 @@ export async function watchAd(): Promise<AdOutcome> {
     if (watched === 'failed') return stop('failed', 'failed');
 
     useRewardedAd.setState({ phase: 'waiting' });
-    const paid = await credited(wallet);
-    if (!paid) return stop('pending', 'pending');
-    const after = await openWallet();
-    const to = typeof after === 'number' ? after : before === null ? null : before + AD_REWARD;
-    if (after === null && to !== null) setBalance(to);
+    const claimed = await claim(wallet, ticket);
+    let paid: AdStatus | null;
+    let to: number | null;
+    if (claimed && PAID.has(claimed.result)) {
+      // Paid at once: the new balance comes with the answer.
+      paid = claimed.status ?? { available: false, nextAt: null };
+      to = claimed.balance ?? (before === null ? null : before + AD_REWARD);
+      setBalance(to ?? undefined);
+    } else if (claimed?.result === 'today') {
+      // Already paid today (another device, an earlier claim): nothing more.
+      if (claimed.status) useRewardedAd.setState({ status: claimed.status });
+      return stop('unavailable');
+    } else {
+      // Server out of reach: AdMob's callback may still pay the ticket.
+      paid = await credited(wallet);
+      if (!paid) return stop('pending', 'pending');
+      const after = await openWallet();
+      to = typeof after === 'number' ? after : before === null ? null : before + AD_REWARD;
+      if (after === null && to !== null) setBalance(to);
+    }
     useRewardedAd.setState({
       status: paid,
       celebration: before !== null && to !== null && to > before ? { from: before, to, key: Date.now() } : null,

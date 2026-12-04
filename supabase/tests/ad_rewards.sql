@@ -1,4 +1,5 @@
--- The rewarded ad (20261020030000_ad_rewards.sql). Run on the project: the block always
+-- The rewarded ad (20261020030000_ad_rewards.sql, once a day and claimed by the app since
+-- 20261204150000_ad_reward_daily_claim.sql). Run on the project: the block always
 -- fails at the end, nothing kept. Expected error message: 'OK'.
 do $$
 declare
@@ -51,28 +52,39 @@ begin
   -- The same ticket under another transaction: used.
   if private.ad_credit(ticket, tx || '-2') <> 'used' then raise exception 'FAIL: ticket reused'; end if;
 
-  -- A second ad within the week: no ticket, and the date of the next one.
+  -- A second ad the same day: no ticket, and the next one at midnight in Paris.
   r := public.ad_ticket(secret);
-  if (r->>'available')::boolean is not false or r ? 'ticket' or (r->>'next_at')::timestamptz < now() + interval '6 days 23 hours' then
+  if (r->>'available')::boolean is not false or r ? 'ticket'
+    or (r->>'next_at')::timestamptz <> (date_trunc('day', now() at time zone 'Europe/Paris') + interval '1 day') at time zone 'Europe/Paris' then
     raise exception 'FAIL: second ticket %', r;
   end if;
   r := public.ad_status(secret);
   if (r->>'available')::boolean is not false or r->>'next_at' is null then raise exception 'FAIL: status after %', r; end if;
   -- Even with a ticket taken before the first ad was paid.
   insert into public.ad_tickets (ticket, wallet_id) values ('test-early-' || w, w);
-  if private.ad_credit('test-early-' || w, tx || '-3') <> 'week' then raise exception 'FAIL: second ad paid'; end if;
+  if private.ad_credit('test-early-' || w, tx || '-3') <> 'today' then raise exception 'FAIL: second ad paid'; end if;
   if (select balance from public.credit_wallets where id = w) <> 15 then raise exception 'FAIL: second ad credited'; end if;
 
   -- Another wallet is not held back by this one's ad.
   r := public.ad_ticket(other_secret);
   if (r->>'available')::boolean is not true then raise exception 'FAIL: other wallet %', r; end if;
 
-  -- A week later, the next ad pays.
-  update public.ad_rewards set created_at = now() - interval '7 days 1 minute' where wallet_id = w;
+  -- The next day, the next ad pays: claimed by the app, at once, with the new balance.
+  update public.ad_rewards set created_at = (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') - interval '1 minute' where wallet_id = w;
   r := public.ad_ticket(secret);
-  if (r->>'available')::boolean is not true then raise exception 'FAIL: a week later %', r; end if;
-  if private.ad_credit(r->>'ticket', tx || '-4') <> 'credited' then raise exception 'FAIL: next week not paid'; end if;
-  if (select balance from public.credit_wallets where id = w) <> 20 then raise exception 'FAIL: next week balance'; end if;
+  if (r->>'available')::boolean is not true then raise exception 'FAIL: next day %', r; end if;
+  ticket := r->>'ticket';
+  -- Another wallet can't claim this wallet's ticket.
+  r := public.ad_claim(other_secret, ticket);
+  if r->>'result' <> 'unknown' then raise exception 'FAIL: claimed by another wallet %', r; end if;
+  r := public.ad_claim(secret, ticket);
+  if r->>'result' <> 'credited' or (r->>'balance')::int <> 20 or (r->>'available')::boolean is not false or r->>'next_at' is null then
+    raise exception 'FAIL: claim %', r;
+  end if;
+  -- Claimed again, or AdMob's callback after it: paid once.
+  if public.ad_claim(secret, ticket)->>'result' <> 'already' then raise exception 'FAIL: claimed twice'; end if;
+  if private.ad_credit(ticket, 'test-tx-late-' || w) <> 'used' then raise exception 'FAIL: callback after claim'; end if;
+  if (select balance from public.credit_wallets where id = w) <> 20 then raise exception 'FAIL: claim paid twice'; end if;
 
   -- Unknown wallet: refused.
   begin
@@ -84,6 +96,7 @@ begin
 
   -- The app's key can ask for tickets, never pay itself.
   if not has_function_privilege('anon', 'public.ad_ticket(text)', 'execute') then raise exception 'FAIL: anon cannot take a ticket'; end if;
+  if not has_function_privilege('anon', 'public.ad_claim(text, text)', 'execute') then raise exception 'FAIL: anon cannot claim'; end if;
   if has_function_privilege('anon', 'public.ad_reward(text, text)', 'execute') then raise exception 'FAIL: anon can pay itself'; end if;
   if has_function_privilege('anon', 'private.ad_credit(text, text)', 'execute') then raise exception 'FAIL: anon can credit'; end if;
 

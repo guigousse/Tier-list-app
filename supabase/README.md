@@ -85,10 +85,15 @@ qui délègue à `wallet_milestones` : celle-ci ne fait plus que renvoyer le sol
 
 ## Pub récompensée (« Énergie gratuite »)
 
-Une pub regardée rapporte 5 crédits, une fois par semaine (fenêtre glissante de
-7 jours). L'app ne dit jamais elle-même qu'une pub a été vue : elle demande un
-ticket à usage unique (`ad_ticket(wallet)`, valable 1 h), le passe à la pub comme
-`custom_data`, et c'est le rappel de vérification côté serveur d'AdMob qui crédite.
+Une pub regardée rapporte 5 crédits, une fois par jour (remise à zéro à minuit,
+heure de Paris). L'app demande un ticket à usage unique (`ad_ticket(wallet)`,
+valable 1 h, portefeuilles vérifiés par App Attest seulement) et le passe à la pub
+comme `custom_data`. Dès que la pub a été vue jusqu'au bout, l'app réclame la
+récompense avec ce ticket (`ad_claim(wallet, ticket)` → `{result, balance,
+available, next_at}`) : l'énergie s'affiche tout de suite. Le rappel de vérification
+côté serveur d'AdMob paie le même ticket si la réclamation n'a pas abouti ; un
+ticket ne paie qu'une fois (`result` `credited`, `already` ou `used` = payé,
+`today` = déjà payé aujourd'hui).
 
 - Fonction Edge `ad-reward` (verify_jwt désactivé, Google appelle sans jeton) :
   vérifie la signature ECDSA de Google (clés de

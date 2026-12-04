@@ -5,7 +5,7 @@ export const AD_UNIT = "7429871139";
 
 export type Deps = {
   key: (keyId: string) => Promise<string | null>;
-  /** public.ad_reward(ticket, transaction_id): 'credited', 'already', 'week'… */
+  /** public.ad_reward(ticket, transaction_id): 'credited', 'already', 'today'… */
   reward: (ticket: string, transactionId: string) => Promise<{ data: unknown; error: unknown }>;
 };
 
@@ -13,7 +13,7 @@ const text = (body: string, status: number) => new Response(body, { status, head
 
 /**
  * AdMob's callback. Anything not signed by Google: 403, nothing touched. Signed: 200 even
- * when nothing is paid (another unit, a stale ticket, the week's ad already paid,
+ * when nothing is paid (another unit, a stale ticket, today's ad already paid (or claimed by the app),
  * AdMob's own "Verify URL" test), since retrying would not change the answer. Only a
  * database failure answers 500.
  */
