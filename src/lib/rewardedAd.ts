@@ -61,12 +61,11 @@ export const adsSdk = native;
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
-/** "Prochaine pub à 00:00", or with its day when it isn't today ("demain" said by the weekday). */
-export function nextAdText(nextAt: string, t: T, locale: string, now = new Date()): string {
-  const at = new Date(nextAt);
-  const time = at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  if (at.toDateString() === now.toDateString()) return t('app.free.adNextToday', { time });
-  return t('app.free.adNext', { day: at.toLocaleDateString(locale, { weekday: 'long' }), time });
+/** "De retour dans 5 h 12 min": when today's ad comes back, counted down rather than a date to work out. */
+export function nextAdText(nextAt: string, t: T, now = new Date()): string {
+  const minutes = Math.max(1, Math.ceil((new Date(nextAt).getTime() - now.getTime()) / 60_000));
+  if (minutes < 60) return t('app.free.adBackMinutes', { minutes });
+  return t('app.free.adBackHours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
 export type AdClaim = { result: string; balance: number | null; status: AdStatus | null };

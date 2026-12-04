@@ -102,10 +102,12 @@ describe('the status from the server', () => {
     expect(useRewardedAd.getState().status).toEqual({ available: false, nextAt: NEXT });
   });
 
-  it('the next ad, said with its hour in the player’s language, and its day when it isn’t today', () => {
-    const at = new Date(2026, 9, 27, 0, 0);
-    expect(nextAdText(at.toISOString(), t, 'fr-FR', new Date(2026, 9, 26, 20))).toBe('Prochaine pub mardi à 00:00');
-    expect(nextAdText(new Date(2026, 9, 26, 23, 30).toISOString(), t, 'fr-FR', new Date(2026, 9, 26, 20))).toBe('Prochaine pub à 23:30');
+  it('the next ad, counted down in the player’s language', () => {
+    const now = new Date('2026-10-26T18:47:30Z');
+    expect(nextAdText('2026-10-27T00:00:00Z', t, now)).toBe('De retour dans 5\u00A0h 13\u00A0min');
+    expect(nextAdText('2026-10-26T19:00:00Z', t, now)).toBe('De retour dans 13\u00A0min');
+    // Never "0 min": the last minute still counts as one.
+    expect(nextAdText('2026-10-26T18:47:40Z', t, now)).toBe('De retour dans 1\u00A0min');
   });
 });
 

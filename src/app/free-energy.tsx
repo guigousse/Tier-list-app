@@ -40,7 +40,7 @@ const GREEN = '#7BE495';
 export default function FreeEnergy() {
   const insets = useSafeAreaInsets();
   const { column, gutter } = useResponsive();
-  const { t, locale } = useT();
+  const { t } = useT();
   const balance = useCredits((s) => s.balance);
   const { status, offline, collecting, collectFailed, celebration } = useReferrals();
   const ad = useRewardedAd();
@@ -63,6 +63,18 @@ export default function FreeEnergy() {
   // Unknown (offline at opening): the tap asks the server anyway.
   const adAvailable = ad.status?.available ?? true;
   const adBusy = ad.phase !== 'idle';
+  // The countdown of the next ad, kept to the minute; at its end, the server says it's back.
+  const [now, setNow] = useState(() => new Date());
+  const nextAt = !adAvailable ? ad.status?.nextAt : null;
+  useEffect(() => {
+    if (!nextAt) return;
+    const id = setInterval(() => {
+      const at = new Date();
+      setNow(at);
+      if (at.getTime() >= new Date(nextAt).getTime()) refreshAdStatus();
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [nextAt]);
   const adNotice = ad.notice === 'pending' ? t('app.free.adPending') : ad.notice === 'consent' ? t('app.free.adConsent') : ad.notice === 'failed' ? t('app.free.adFailed') : null;
 
   const lists = useTierStore((s) => s.lists);
@@ -105,7 +117,7 @@ export default function FreeEnergy() {
           <AdRewardCard
             ref={adCard}
             title={t('app.store.freeEnergy')}
-            body={!adAvailable && ad.status?.nextAt ? nextAdText(ad.status.nextAt, t, locale) : t('app.free.adBody')}
+            body={adBusy ? t('app.free.adLoading') : !adAvailable && ad.status?.nextAt ? nextAdText(ad.status.nextAt, t, now) : t('app.free.adBody')}
             amount={AD_REWARD}
             live={adAvailable}
             busy={adBusy}
