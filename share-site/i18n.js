@@ -207,7 +207,7 @@
       es: 'Tu primera tier list<br><span class="rainbow">te espera.</span>',
       el: 'Η πρώτη σας tier list<br><span class="rainbow">σας περιμένει.</span>',
     },
-    'index.final.lead': { en: 'Free, no ads while you rank, no email account.', es: 'Gratis, sin anuncios mientras clasificas, sin cuenta de correo.', el: 'Δωρεάν, χωρίς διαφημίσεις ενώ κατατάσσεις, χωρίς λογαριασμό email.' },
+    'index.final.lead': { en: 'Free, no email account.', es: 'Gratis, sin cuenta de correo.', el: 'Δωρεάν, χωρίς λογαριασμό email.' },
 
     // Support (support.html).
     'support.title': { en: 'Support · Tiercraft', es: 'Soporte · Tiercraft', el: 'Υποστήριξη · Tiercraft' },
