@@ -15,6 +15,11 @@ export type Theme = {
   tags: string[];
   /** Nine cards of the patchwork: the first, the one that says the theme best, is put forward in the middle. */
   preview: { concept: string; emoji: string }[];
+  /**
+   * More cards for its circle, after those of its lists: a theme with a single short list
+   * would leave holes at the rim (the cards taken out of its lists on 2026-12-04).
+   */
+  spares?: { concept: string; emoji: string }[];
 };
 
 export const THEMES: Theme[] = [
@@ -102,6 +107,16 @@ export const THEMES: Theme[] = [
       { concept: 'green-leaf', emoji: '🌿' },
       { concept: 'dolphin', emoji: '🐬' },
     ],
+    spares: [
+      { concept: 'turtle', emoji: '🐢' },
+      { concept: 'unicorn', emoji: '🦄' },
+      { concept: 'rabbit', emoji: '🐰' },
+      { concept: 'tiger', emoji: '🐯' },
+      { concept: 'giraffe', emoji: '🦒' },
+      { concept: 'octopus', emoji: '🐙' },
+      { concept: 'brown-bear', emoji: '🐻' },
+      { concept: 'sloth', emoji: '🦥' },
+    ],
   },
   {
     key: 'fetes',
@@ -118,6 +133,16 @@ export const THEMES: Theme[] = [
       { concept: 'firework', emoji: '🎆' },
       { concept: 'easter-egg', emoji: '🥚' },
       { concept: 'heart', emoji: '💘' },
+    ],
+    spares: [
+      { concept: 'opera-mask', emoji: '🎭' },
+      { concept: 'music-note', emoji: '🎵' },
+      { concept: 'flag-monument', emoji: '🇫🇷' },
+      { concept: 'king-cake', emoji: '👑' },
+      { concept: 'crepe', emoji: '🥞' },
+      { concept: 'flower-bouquet', emoji: '💐' },
+      { concept: 'necktie', emoji: '👔' },
+      { concept: 'paper-fish', emoji: '🐟' },
     ],
   },
   {
@@ -152,6 +177,16 @@ export const THEMES: Theme[] = [
       { concept: 'crystal-ball', emoji: '🔮' },
       { concept: 'royal-cape', emoji: '👑' },
       { concept: 'lightning-bolt', emoji: '⚡' },
+    ],
+    spares: [
+      { concept: 'flame', emoji: '🔥' },
+      { concept: 'snowflake', emoji: '❄️' },
+      { concept: 'magnet', emoji: '🧲' },
+      { concept: 'chameleon', emoji: '🦎' },
+      { concept: 'spider-web', emoji: '🕸️' },
+      { concept: 'sprout', emoji: '🌱' },
+      { concept: 'old-key', emoji: '🗝️' },
+      { concept: 'light-stick', emoji: '✨' },
     ],
   },
 ];
@@ -189,8 +224,8 @@ export function groupByTheme(templates: Template[], tags: Record<string, string[
 }
 
 /**
- * The cards of a theme's circle: the one put forward first, then its patchwork and the
- * cards of its lists, those already drawn in the library before those still waiting for
+ * The cards of a theme's circle: the one put forward first, then its patchwork, the
+ * cards of its lists and its spares, those already drawn in the library before those still waiting for
  * their picture (shown as an emoji), each concept once, `count` at most.
  */
 export function themeStickers(theme: Theme, templates: Template[], icons: Record<string, string>, count: number): { concept: string; emoji: string }[] {
@@ -204,6 +239,7 @@ export function themeStickers(theme: Theme, templates: Template[], icons: Record
   };
   for (const p of patchwork) add(p.concept, p.emoji);
   for (const t of templates) (t.concepts ?? []).forEach((concept, i) => add(concept, splitEmoji(t.items[i] ?? '').emoji || t.emoji));
+  for (const s of theme.spares ?? []) add(s.concept, s.emoji);
   // Drawn first, in their order: a circle full of pictures rather than of emoji.
   const drawn = cards.filter((c) => icons[c.concept]);
   const waiting = cards.filter((c) => !icons[c.concept]);
