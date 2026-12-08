@@ -1534,13 +1534,13 @@
       ]
     },
     "2026-12-09": {
-      "title": "Cold-Weather Animals",
-      "description": "The cutest on the ice.",
+      "title": "Your polar expedition teammate",
+      "description": "The penguin carries the bags, promise.",
       "items": [
         "🐻‍❄️ Polar bear",
         "🐧 Penguin",
         "🦭 Seal",
-        "🦭 Walrus",
+        "🦷 Walrus",
         "🦊 Arctic fox",
         "🦉 Snowy owl",
         "🐋 Orca",
@@ -1551,8 +1551,8 @@
       ]
     },
     "2026-12-10": {
-      "title": "Book Genres",
-      "description": "The shelf you get lost in.",
+      "title": "The genre you actually finish",
+      "description": "Or at least make it to chapter 2.",
       "items": [
         "🔍 Crime novel",
         "🐉 Fantasy",
@@ -1569,25 +1569,25 @@
       ]
     },
     "2026-12-11": {
-      "title": "Movie Snacks",
-      "description": "What you need on the couch.",
+      "title": "The perfect movie-night snack",
+      "description": "The one that's gone before the credits.",
       "items": [
         "🍿 Sweet popcorn",
         "🧂 Salted popcorn",
         "🌮 Nachos",
         "🍬 Sweets",
         "🍨 Ice cream",
-        "🥤 Soda",
+        "🍕 Pizza",
         "🥔 Crisps",
         "🍫 Chocolate",
         "🥨 Pretzels",
-        "🍎 Fruit",
+        "🍓 Fruit salad",
         "🚫 Nothing at all"
       ]
     },
     "2026-12-12": {
-      "title": "Christmas Songs",
-      "description": "The one on repeat at your place.",
+      "title": "The Christmas hit you never skip",
+      "description": "Mariah Carey is thawing out.",
       "items": [
         "🔔 Jingle Bells",
         "🎅 Petit Papa Noël",
@@ -1602,20 +1602,21 @@
       ]
     },
     "2026-12-13": {
-      "title": "Winter Dishes",
-      "description": "The dish that warms you most.",
+      "title": "Your shelter in a snowstorm",
+      "description": "The supermarket wins on supplies.",
       "items": [
-        "🧀 Tartiflette",
-        "🫕 Fondue",
-        "🥕 Pot-au-feu",
-        "🌭 Sauerkraut",
-        "🫘 Cassoulet",
-        "🍷 Beef bourguignon",
-        "🥘 Blanquette",
-        "🥔 Shepherd's pie",
-        "🥣 Vegetable soup",
-        "🫕 Aligot",
-        "🍲 Potée"
+        "🧊 Igloo",
+        "🏔️ Chalet",
+        "⛺ Tent",
+        "🚗 Car",
+        "🪨 Cave",
+        "🏰 Castle",
+        "🚂 Night train",
+        "🛒 Supermarket",
+        "📚 Library",
+        "🍕 Pizzeria",
+        "🛏️ Under the duvet",
+        "🛋️ Blanket fort"
       ]
     },
     "2026-12-14": {

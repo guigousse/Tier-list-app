@@ -1534,13 +1534,13 @@
       ]
     },
     "2026-12-09": {
-      "title": "Animales del frío",
-      "description": "El más mono del hielo.",
+      "title": "Tu compañero de expedición polar",
+      "description": "El pingüino lleva las mochilas, prometido.",
       "items": [
         "🐻‍❄️ Oso polar",
         "🐧 Pingüino",
         "🦭 Foca",
-        "🦭 Morsa",
+        "🦷 Morsa",
         "🦊 Zorro ártico",
         "🦉 Búho nival",
         "🐋 Orca",
@@ -1551,8 +1551,8 @@
       ]
     },
     "2026-12-10": {
-      "title": "Géneros de libros",
-      "description": "La estantería donde te pierdes.",
+      "title": "El género que lees hasta el final",
+      "description": "O al menos hasta el capítulo 2.",
       "items": [
         "🔍 Novela negra",
         "🐉 Fantasía",
@@ -1569,25 +1569,25 @@
       ]
     },
     "2026-12-11": {
-      "title": "Snacks para ver una peli",
-      "description": "Lo que necesitas en el sofá.",
+      "title": "El snack perfecto para una peli",
+      "description": "El que desaparece antes de los créditos.",
       "items": [
         "🍿 Palomitas dulces",
         "🧂 Palomitas saladas",
         "🌮 Nachos",
         "🍬 Golosinas",
         "🍨 Helado",
-        "🥤 Refresco",
+        "🍕 Pizza",
         "🥔 Patatas fritas",
         "🍫 Chocolate",
         "🥨 Pretzels",
-        "🍎 Fruta",
+        "🍓 Macedonia de frutas",
         "🚫 Nada"
       ]
     },
     "2026-12-12": {
-      "title": "Canciones de Navidad",
-      "description": "La que suena en bucle en tu casa.",
+      "title": "El éxito navideño que nunca saltas",
+      "description": "Mariah Carey ya sale del congelador.",
       "items": [
         "🔔 Jingle Bells",
         "🎅 Petit Papa Noël",
@@ -1602,20 +1602,21 @@
       ]
     },
     "2026-12-13": {
-      "title": "Platos de invierno",
-      "description": "El plato que más calienta.",
+      "title": "Tu refugio en plena tormenta de nieve",
+      "description": "El supermercado gana en provisiones.",
       "items": [
-        "🧀 Tartiflette",
-        "🫕 Fondue",
-        "🥕 Pot-au-feu",
-        "🌭 Chucrut",
-        "🫘 Cassoulet",
-        "🍷 Ternera a la borgoñona",
-        "🥘 Blanquette",
-        "🥔 Pastel de carne y puré",
-        "🥣 Potaje",
-        "🫕 Aligot",
-        "🍲 Cocido"
+        "🧊 Iglú",
+        "🏔️ Chalet",
+        "⛺ Tienda de campaña",
+        "🚗 Coche",
+        "🪨 Cueva",
+        "🏰 Castillo",
+        "🚂 Tren nocturno",
+        "🛒 Supermercado",
+        "📚 Biblioteca",
+        "🍕 Pizzería",
+        "🛏️ Bajo el edredón",
+        "🛋️ Fuerte de mantas"
       ]
     },
     "2026-12-14": {
