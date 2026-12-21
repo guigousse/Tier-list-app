@@ -11,8 +11,8 @@ import { adsSdk, startAds } from './rewardedAd';
  * ready, the list simply opens.
  */
 export const INTERSTITIAL_UNIT_ID = {
-  // TODO: the "Interstitiel" ad unit created in AdMob (ca-app-pub-6928338731034491/…). Until then, no ad in release.
-  release: null as string | null,
+  // The "Interstitiel" ad unit created in AdMob.
+  release: 'ca-app-pub-6928338731034491/6130647584',
   // Google's iOS test unit: a development build must never request real ads.
   dev: 'ca-app-pub-3940256099942544/4411468910',
 };
@@ -53,7 +53,7 @@ function due(now = new Date()): boolean {
   return interstitialDue(count, shown?.day === localDay(now) ? shown.count : null);
 }
 
-function unitId(): string | null {
+function unitId(): string {
   return __DEV__ ? INTERSTITIAL_UNIT_ID.dev : INTERSTITIAL_UNIT_ID.release;
 }
 
@@ -74,7 +74,7 @@ async function canRequestAds(ads: AdsSdk): Promise<boolean> {
 export async function prepareInterstitial(): Promise<void> {
   const ads = adsSdk();
   const unit = unitId();
-  if (!ads || !unit || loading || showing || !due()) return;
+  if (!ads || loading || showing || !due()) return;
   if (ready && Date.now() - ready.loadedAt < MAX_AGE) return;
   ready?.ad.destroy();
   ready = null;

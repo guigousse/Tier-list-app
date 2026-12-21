@@ -1,6 +1,6 @@
 import * as ads from 'react-native-google-mobile-ads';
 
-import { answeredToday, interstitialDue, openNewList, prepareInterstitial, resetInterstitial } from '../lib/interstitialAd';
+import { answeredToday, INTERSTITIAL_UNIT_ID, interstitialDue, openNewList, prepareInterstitial, resetInterstitial } from '../lib/interstitialAd';
 import type { TierList } from '../store/types';
 import { useTierStore } from '../store/useTierStore';
 
@@ -137,5 +137,12 @@ describe('opening a new list', () => {
     openNewList(go);
     expect(go).toHaveBeenCalledTimes(1);
     expect(mockShown).toHaveLength(0);
+  });
+});
+
+describe('ad unit', () => {
+  it('uses the AdMob interstitial unit in release and the test unit in development', () => {
+    expect(INTERSTITIAL_UNIT_ID.release).toBe('ca-app-pub-6928338731034491/6130647584');
+    expect(INTERSTITIAL_UNIT_ID.dev).toBe('ca-app-pub-3940256099942544/4411468910');
   });
 });
