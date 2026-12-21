@@ -14,9 +14,10 @@ on:
   push:
   workflow_dispatch:
 
-# A new build replaces the one in progress.
+# A new build replaces the one in progress. Other pushes (skipped runs) get a group of
+# their own, so they never cancel a build.
 concurrency:
-  group: testflight
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[testflight]')) && 'testflight' || format('skip-{0}', github.run_id) }}
   cancel-in-progress: true
 
 permissions:
