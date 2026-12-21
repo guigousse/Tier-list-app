@@ -1751,8 +1751,8 @@
       ]
     },
     "2026-12-22": {
-      "title": "Festive Starters",
-      "description": "The one that opens the meal in style.",
+      "title": "The starter that opens Christmas Eve",
+      "description": "Foie gras is the favourite, but oysters have their fans.",
       "items": [
         "🥩 Foie gras",
         "🦪 Oysters",
@@ -1769,8 +1769,8 @@
       ]
     },
     "2026-12-23": {
-      "title": "Christmas Moments",
-      "description": "The moment you wait for all year.",
+      "title": "The best moment of Christmas",
+      "description": "Don't worry, the washing-up isn't on the list.",
       "items": [
         "🎁 Opening presents",
         "🍽️ The meal",
@@ -1785,8 +1785,8 @@
       ]
     },
     "2026-12-24": {
-      "title": "Gifts Under the Tree",
-      "description": "The one you're hoping for tonight.",
+      "title": "The gift you're hoping for tonight",
+      "description": "Hint: not socks.",
       "items": [
         "🎮 Games console",
         "📖 Book",
@@ -1803,7 +1803,7 @@
       ]
     },
     "2026-12-25": {
-      "title": "Christmas Leftovers",
+      "title": "The leftover that goes first",
       "description": "The best to finish the next day.",
       "items": [
         "🦃 Cold turkey",
@@ -1819,15 +1819,15 @@
       ]
     },
     "2026-12-26": {
-      "title": "The Day After",
-      "description": "The ideal plan for the 26th.",
+      "title": "The perfect plan for the 26th",
+      "description": "Goal: move as little as possible.",
       "items": [
         "😴 Nap",
         "📺 TV series",
         "🚶 Digestive walk",
         "🎲 Games",
         "🧹 Tidying up",
-        "🍽️ Finishing leftovers",
+        "🎬 Cinema",
         "🎁 Trying out presents",
         "🏃 Exercise",
         "🛋️ Nothing",
@@ -1835,7 +1835,7 @@
       ]
     },
     "2026-12-27": {
-      "title": "Family Arguments",
+      "title": "The topic that starts a row at dinner",
       "description": "The one that comes back every year.",
       "items": [
         "🗳️ Politics",

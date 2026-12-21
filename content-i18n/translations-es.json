@@ -1751,8 +1751,8 @@
       ]
     },
     "2026-12-22": {
-      "title": "Entrantes de fiesta",
-      "description": "El que abre la comida a lo grande.",
+      "title": "El entrante que abre la Nochebuena",
+      "description": "El foie gras es el favorito, pero las ostras tienen sus fans.",
       "items": [
         "🥩 Foie gras",
         "🦪 Ostras",
@@ -1769,8 +1769,8 @@
       ]
     },
     "2026-12-23": {
-      "title": "Momentos de Navidad",
-      "description": "El momento que esperas todo el año.",
+      "title": "El mejor momento de la Navidad",
+      "description": "Tranquilo, fregar los platos no está en la lista.",
       "items": [
         "🎁 Abrir los regalos",
         "🍽️ La comida",
@@ -1785,8 +1785,8 @@
       ]
     },
     "2026-12-24": {
-      "title": "Regalos bajo el árbol",
-      "description": "El que esperas esta noche.",
+      "title": "El regalo que esperas esta noche",
+      "description": "Pista: no son calcetines.",
       "items": [
         "🎮 Consola",
         "📖 Libro",
@@ -1803,7 +1803,7 @@
       ]
     },
     "2026-12-25": {
-      "title": "Sobras de Navidad",
+      "title": "La sobra que se acaba primero",
       "description": "Lo mejor para terminar al día siguiente.",
       "items": [
         "🦃 Pavo frío",
@@ -1819,15 +1819,15 @@
       ]
     },
     "2026-12-26": {
-      "title": "El día después",
-      "description": "El plan ideal del 26.",
+      "title": "El plan perfecto para el 26",
+      "description": "Objetivo: moverse lo menos posible.",
       "items": [
         "😴 Siesta",
         "📺 Serie",
         "🚶 Paseo digestivo",
         "🎲 Juegos",
         "🧹 Ordenar",
-        "🍽️ Terminar las sobras",
+        "🎬 Cine",
         "🎁 Probar los regalos",
         "🏃 Deporte",
         "🛋️ Nada",
@@ -1835,7 +1835,7 @@
       ]
     },
     "2026-12-27": {
-      "title": "Discusiones en familia",
+      "title": "El tema que lía la cena",
       "description": "La que vuelve cada año.",
       "items": [
         "🗳️ Política",
