@@ -2,7 +2,7 @@
 
 Usage: python3 scripts/generate-icons.py  (requires Pillow)
 
-The app icon is three glossy tier rows (S, A, B) holding white cards, slightly
+The app icon is four glossy tier rows (S, A, B, C) holding white cards, slightly
 tilted, with a big crown sticker on the S row, on a violet to pink gradient: one
 bold shape that still reads on the home screen at 60 px. The Android monochrome
 icon keeps the older five-bar silhouette (mark), which reads better as one colour.
@@ -59,7 +59,8 @@ def background(size: int) -> Image.Image:
 
 HERO_BG = ((140, 92, 255), (70, 34, 190), (24, 12, 64))
 HERO_GLOW = (255, 140, 200)
-HERO_TIERS = [(255, 96, 110), (255, 170, 70), (255, 214, 64)]
+HERO_TIERS = [(255, 96, 110), (255, 170, 70), (255, 214, 64), (130, 222, 96)]
+HERO_CARDS = [1, 2, 3, 2]
 
 
 def mix(a: tuple, b: tuple, t: float) -> tuple:
@@ -89,36 +90,36 @@ def hero(size: int, scale: float = 1.0) -> Image.Image:
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     u = s * scale
-    w, h, gap = u * 0.78, u * 0.19, u * 0.04
+    w, h, gap = u * 0.68, u * 0.135, u * 0.028
     x0 = (s - w) / 2
-    top = (s - (3 * h + 2 * gap)) / 2 + u * 0.07
+    top = (s - (4 * h + 3 * gap)) / 2 + u * 0.06
     font = ImageFont.truetype(FONT, round(h * 0.68))
 
     sh = Image.new("L", (s, s), 0)
     sd = ImageDraw.Draw(sh)
-    for i in range(3):
+    for i in range(4):
         y = top + i * (h + gap)
         sd.rounded_rectangle((x0, y + u * 0.02, x0 + w, y + h + u * 0.02), radius=h * 0.30, fill=160)
     sh = sh.filter(ImageFilter.GaussianBlur(u * 0.02))
     img.paste((12, 0, 45, 255), (0, 0), sh)
 
-    for i, (letter, color) in enumerate(zip("SAB", HERO_TIERS)):
+    for i, (letter, color, cards) in enumerate(zip("SABC", HERO_TIERS, HERO_CARDS)):
         y = top + i * (h + gap)
         d.rounded_rectangle((x0, y, x0 + w, y + h), radius=h * 0.30, fill=color + (255,))
         # Light band along the top: a glossy row.
         d.rounded_rectangle((x0 + h * 0.08, y + h * 0.07, x0 + w - h * 0.08, y + h * 0.30), radius=h * 0.12, fill=mix(color, (255, 255, 255), 0.28) + (255,))
         d.text((x0 + h * 0.58, y + h * 0.53), letter, font=font, fill=(255, 255, 255, 255), anchor="mm", stroke_width=round(h * 0.05), stroke_fill=(60, 20, 70, 255))
         cw, cx = h * 0.66, x0 + h * 1.22
-        for _ in range(i + 1):  # 1 card in S, 2 in A, 3 in B
+        for _ in range(cards):
             d.rounded_rectangle((cx, y + h * 0.17, cx + cw, y + h * 0.83), radius=cw * 0.24, fill=(255, 255, 255, 255))
             cx += cw + h * 0.14
 
     img = img.rotate(-6, resample=Image.BICUBIC, center=(s / 2, s / 2))
     crown = Image.open(PARTS / "crown.png").convert("RGBA")
     crown = crown.crop(crown.getbbox())
-    k = u * 0.40 / max(crown.size)
+    k = u * 0.32 / max(crown.size)
     crown = crown.resize((round(crown.width * k), round(crown.height * k)), Image.LANCZOS).rotate(12, resample=Image.BICUBIC, expand=True)
-    img.alpha_composite(crown, (round(s / 2 + u * 0.00), round(s / 2 - u * 0.46)))
+    img.alpha_composite(crown, (round(s / 2 + u * 0.02), round(s / 2 - u * 0.40)))
     return img.resize((size, size), Image.LANCZOS)
 
 
