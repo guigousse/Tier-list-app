@@ -16,7 +16,7 @@ import { openWallet, setBalance, useCredits, walletForRequest } from './credits'
 export const AD_REWARD = 5;
 
 export const AD_UNIT_ID = {
-  release: 'ca-app-pub-6928338731034491/7429871139',
+  release: 'ca-app-pub-6928338731034491/3960788972',
   // Google's iOS test unit: a development build must never request real ads.
   dev: 'ca-app-pub-3940256099942544/1712485313',
 };

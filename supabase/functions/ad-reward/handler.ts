@@ -1,7 +1,7 @@
 import { isOurAdUnit, parseCallback, verifySignature } from "./ssv.ts";
 
-/** The rewarded unit of the "Free energy" page (ca-app-pub-6928338731034491/7429871139). */
-export const AD_UNIT = "7429871139";
+/** The rewarded unit of the "Free energy" page (ca-app-pub-6928338731034491/3960788972). */
+export const AD_UNIT = "3960788972";
 
 export type Deps = {
   key: (keyId: string) => Promise<string | null>;

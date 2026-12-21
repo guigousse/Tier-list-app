@@ -98,7 +98,7 @@ ticket ne paie qu'une fois (`result` `credited`, `already` ou `used` = payé,
 - Fonction Edge `ad-reward` (verify_jwt désactivé, Google appelle sans jeton) :
   vérifie la signature ECDSA de Google (clés de
   `https://www.gstatic.com/admob/reward/verifier-keys.json`), le bloc
-  `7429871139`, puis appelle `ad_reward(ticket, transaction_id)` (clé service
+  `3960788972`, puis appelle `ad_reward(ticket, transaction_id)` (clé service
   uniquement) → `private.ad_credit`, idempotent sur `transaction_id`.
 - URL de rappel à déclarer dans AdMob (bloc récompensé → vérification côté
   serveur) : `https://mefhdtpyhtvplpfleyhi.supabase.co/functions/v1/ad-reward`

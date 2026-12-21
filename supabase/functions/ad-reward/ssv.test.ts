@@ -40,7 +40,7 @@ async function signer() {
 
 const PARAMS = {
   ad_network: "5450213213286189855",
-  ad_unit: "7429871139",
+  ad_unit: "3960788972",
   custom_data: "a".repeat(64),
   reward_amount: "5",
   reward_item: "energie",
@@ -50,12 +50,12 @@ const PARAMS = {
 };
 
 Deno.test("le message signé est la requête décodée, jusqu'avant &signature", () => {
-  const cb = parseCallback("https://h/f?ad_network=1&ad_unit=7429871139&custom_data=t%2Bx&transaction_id=9&signature=abc-_&key_id=42");
+  const cb = parseCallback("https://h/f?ad_network=1&ad_unit=3960788972&custom_data=t%2Bx&transaction_id=9&signature=abc-_&key_id=42");
   same(cb, {
-    message: "ad_network=1&ad_unit=7429871139&custom_data=t+x&transaction_id=9",
+    message: "ad_network=1&ad_unit=3960788972&custom_data=t+x&transaction_id=9",
     signature: "abc-_",
     keyId: "42",
-    adUnit: "7429871139",
+    adUnit: "3960788972",
     customData: "t+x",
     transactionId: "9",
   });
@@ -90,10 +90,10 @@ Deno.test("sans signature ni key_id numérique, ce n'est pas un rappel d'AdMob",
 });
 
 Deno.test("le bloc récompensé, avec ou sans la partie éditeur", () => {
-  same(isOurAdUnit("7429871139", "7429871139"), true);
-  same(isOurAdUnit("ca-app-pub-6928338731034491/7429871139", "7429871139"), true);
-  same(isOurAdUnit("1712485313", "7429871139"), false);
-  same(isOurAdUnit("", "7429871139"), false);
+  same(isOurAdUnit("3960788972", "3960788972"), true);
+  same(isOurAdUnit("ca-app-pub-6928338731034491/3960788972", "3960788972"), true);
+  same(isOurAdUnit("1712485313", "3960788972"), false);
+  same(isOurAdUnit("", "3960788972"), false);
 });
 
 Deno.test("une signature DER redevient r‖s, octets de signe ôtés et entiers courts complétés", () => {
@@ -169,7 +169,7 @@ Deno.test("sans signature valide : refusé (403, pas 500), rien crédité", asyn
   const { calls, deps } = fakeDeps(google.spki);
   for (const url of [
     "https://x/ad-reward",
-    "https://x/ad-reward?ad_unit=7429871139&custom_data=t&transaction_id=1",
+    "https://x/ad-reward?ad_unit=3960788972&custom_data=t&transaction_id=1",
     await forger.url(PARAMS),
     await google.url(PARAMS, "999"),
     (await google.url(PARAMS)).replace("reward_amount=5", "reward_amount=50"),

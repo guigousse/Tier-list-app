@@ -142,7 +142,7 @@ describe('watching an ad', () => {
   });
 
   it('the release build asks for the real rewarded unit', () => {
-    expect(AD_UNIT_ID.release).toBe('ca-app-pub-6928338731034491/7429871139');
+    expect(AD_UNIT_ID.release).toBe('ca-app-pub-6928338731034491/3960788972');
   });
 
   it('paid by AdMob’s callback first: paid all the same', async () => {
