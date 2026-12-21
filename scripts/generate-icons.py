@@ -2,9 +2,10 @@
 
 Usage: python3 scripts/generate-icons.py  (requires Pillow)
 
-The mark is five tier bars (S to D), each starting with its letter, getting
-longer from S to D, with a crown at the end of S and a poop at the end of D, on
-a deep violet background.
+The app icon is three glossy tier rows (S, A, B) holding white cards, slightly
+tilted, with a big crown sticker on the S row, on a violet to pink gradient: one
+bold shape that still reads on the home screen at 60 px. The Android monochrome
+icon keeps the older five-bar silhouette (mark), which reads better as one colour.
 """
 
 from pathlib import Path
@@ -54,6 +55,71 @@ def background(size: int) -> Image.Image:
     d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=150)
     glow = glow.filter(ImageFilter.GaussianBlur(size * 0.16))
     return Image.composite(Image.new("RGB", (size, size), GLOW), img, glow)
+
+
+HERO_BG = ((140, 92, 255), (70, 34, 190), (24, 12, 64))
+HERO_GLOW = (255, 140, 200)
+HERO_TIERS = [(255, 96, 110), (255, 170, 70), (255, 214, 64)]
+
+
+def mix(a: tuple, b: tuple, t: float) -> tuple:
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def hero_background(size: int) -> Image.Image:
+    """Diagonal violet gradient with a pink glow behind the crown."""
+    c1, c2, c3 = HERO_BG
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            t = (x * 0.35 + y * 0.65) / (size - 1)
+            px[x, y] = mix(c1, c2, t / 0.55) if t < 0.55 else mix(c2, c3, (t - 0.55) / 0.45)
+    glow = Image.new("L", (size, size), 0)
+    r = size * 0.38
+    cx, cy = size * 0.62, size * 0.30
+    ImageDraw.Draw(glow).ellipse((cx - r, cy - r, cx + r, cy + r), fill=170)
+    glow = glow.filter(ImageFilter.GaussianBlur(size * 0.14))
+    return Image.composite(Image.new("RGB", (size, size), HERO_GLOW), img, glow)
+
+
+def hero(size: int, scale: float = 1.0) -> Image.Image:
+    """Transparent image of `size`: the three tilted rows and the crown, `scale` of the full icon."""
+    s = size * SS
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    u = s * scale
+    w, h, gap = u * 0.78, u * 0.19, u * 0.04
+    x0 = (s - w) / 2
+    top = (s - (3 * h + 2 * gap)) / 2 + u * 0.07
+    font = ImageFont.truetype(FONT, round(h * 0.68))
+
+    sh = Image.new("L", (s, s), 0)
+    sd = ImageDraw.Draw(sh)
+    for i in range(3):
+        y = top + i * (h + gap)
+        sd.rounded_rectangle((x0, y + u * 0.02, x0 + w, y + h + u * 0.02), radius=h * 0.30, fill=160)
+    sh = sh.filter(ImageFilter.GaussianBlur(u * 0.02))
+    img.paste((12, 0, 45, 255), (0, 0), sh)
+
+    for i, (letter, color) in enumerate(zip("SAB", HERO_TIERS)):
+        y = top + i * (h + gap)
+        d.rounded_rectangle((x0, y, x0 + w, y + h), radius=h * 0.30, fill=color + (255,))
+        # Light band along the top: a glossy row.
+        d.rounded_rectangle((x0 + h * 0.08, y + h * 0.07, x0 + w - h * 0.08, y + h * 0.30), radius=h * 0.12, fill=mix(color, (255, 255, 255), 0.28) + (255,))
+        d.text((x0 + h * 0.58, y + h * 0.53), letter, font=font, fill=(255, 255, 255, 255), anchor="mm", stroke_width=round(h * 0.05), stroke_fill=(60, 20, 70, 255))
+        cw, cx = h * 0.66, x0 + h * 1.22
+        for _ in range(i + 1):  # 1 card in S, 2 in A, 3 in B
+            d.rounded_rectangle((cx, y + h * 0.17, cx + cw, y + h * 0.83), radius=cw * 0.24, fill=(255, 255, 255, 255))
+            cx += cw + h * 0.14
+
+    img = img.rotate(-6, resample=Image.BICUBIC, center=(s / 2, s / 2))
+    crown = Image.open(PARTS / "crown.png").convert("RGBA")
+    crown = crown.crop(crown.getbbox())
+    k = u * 0.40 / max(crown.size)
+    crown = crown.resize((round(crown.width * k), round(crown.height * k)), Image.LANCZOS).rotate(12, resample=Image.BICUBIC, expand=True)
+    img.alpha_composite(crown, (round(s / 2 + u * 0.00), round(s / 2 - u * 0.46)))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def mark(size: int, box: float, mono: bool = False, shadow: bool = True) -> Image.Image:
@@ -107,19 +173,19 @@ def mark(size: int, box: float, mono: bool = False, shadow: bool = True) -> Imag
 
 
 def main() -> None:
-    icon = background(1024).convert("RGBA")
-    icon.alpha_composite(mark(1024, 0.78))
+    icon = hero_background(1024).convert("RGBA")
+    icon.alpha_composite(hero(1024))
     icon.convert("RGB").save(ASSETS / "icon.png")
 
-    mark(1024, 0.62).save(ASSETS / "splash-icon.png")
+    hero(1024, 0.80).save(ASSETS / "splash-icon.png")
 
-    # Android adaptive icon: keep the mark inside the 66% safe zone.
-    mark(512, 0.56).save(ASSETS / "android-icon-foreground.png")
-    background(512).save(ASSETS / "android-icon-background.png")
+    # Android adaptive icon: keep the art inside the 66% safe zone.
+    hero(512, 0.66).save(ASSETS / "android-icon-foreground.png")
+    hero_background(512).save(ASSETS / "android-icon-background.png")
     mark(432, 0.56, mono=True, shadow=False).save(ASSETS / "android-icon-monochrome.png")
 
-    fav = background(192).convert("RGBA")
-    fav.alpha_composite(mark(192, 0.84, shadow=False))
+    fav = hero_background(192).convert("RGBA")
+    fav.alpha_composite(hero(192))
     fav.resize((48, 48), Image.LANCZOS).save(ASSETS / "favicon.png")
 
 
